@@ -182,7 +182,7 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
 
       <Typography variant="caption" color="text.secondary">
         {SUMMED_TOTALS_NOTE} Categories may not total 100% when values are not
-        reported or fall below the reporting threshold.
+        reported or not shown.
       </Typography>
     </>
   );

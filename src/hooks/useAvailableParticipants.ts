@@ -8,10 +8,6 @@ import {
 import { getQueryEndpoint } from "../api/queryEndpoint";
 import { useFetch } from "../contexts/FetchContext";
 
-/**
- * Participants available, from pageLoadSnapshot. Fetched once per session.
- * null when there are no studies.
- */
 export const useAvailableParticipants = () => {
   const endpoint = getQueryEndpoint("open");
   const fetch = useFetch();

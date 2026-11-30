@@ -1,5 +1,5 @@
 import { useCallback, useId, useState } from "react";
-import { Box, Button, Divider, Tab, Tabs } from "@mui/material";
+import { Button, Divider, Tab, Tabs } from "@mui/material";
 import ConceptSearch from "../components/ConceptSearch";
 import CohortCriteria from "../components/CohortCriteria";
 import CohortSnapshot from "../components/CohortSnapshot";
@@ -15,14 +15,14 @@ import {
   getSearchItemKey,
   type SearchItem,
 } from "../api/graphql/queries/resolveTerms";
-import {
-  ButtonLayout,
-  CohortBuilderLayout,
-  Column,
-  Overview,
-} from "./CohortBuilder.styles";
+import { Overview } from "./CohortBuilder.styles";
 import PageHeader from "../components/PageHeader/PageHeader";
-import { PageContainer } from "../components/PageContainer/PageContainer.styles";
+import {
+  PageColumn,
+  PageContainer,
+  PageLayout,
+  PageSide,
+} from "../components/PageContainer/PageContainer.styles";
 import TabPanel, { tabProps } from "../components/TabPanel/TabPanel";
 import { TabLayout } from "../components/Tab/Tab.styles";
 import { ArrowForward } from "@mui/icons-material";
@@ -101,8 +101,8 @@ export default function CohortBuilder() {
         </Tabs>
       </TabLayout>
       <TabPanel tabId={tabId} value="concept" current={tab}>
-        <CohortBuilderLayout>
-          <Column>
+        <PageLayout>
+          <PageColumn>
             <ConceptSearch
               onInclude={handleInclude}
               onExclude={handleExclude}
@@ -114,9 +114,9 @@ export default function CohortBuilder() {
               onRemove={remove}
               onMatchChange={handleMatchChange}
             />
-          </Column>
+          </PageColumn>
 
-          <Box>
+          <PageSide>
             <Overview aria-label="Cohort overview">
               <CohortSnapshot
                 filteredSummary={filteredSummary.data}
@@ -134,19 +134,17 @@ export default function CohortBuilder() {
               />
             </Overview>
             {hasCriteria && (
-              <ButtonLayout>
-                <Button
-                  variant="contained"
-                  fullWidth
-                  endIcon={<ArrowForward />}
-                  onClick={handleRefine}
-                >
-                  Review & Refine Cohort
-                </Button>
-              </ButtonLayout>
+              <Button
+                variant="contained"
+                fullWidth
+                endIcon={<ArrowForward />}
+                onClick={handleRefine}
+              >
+                Review & Refine Cohort
+              </Button>
             )}
-          </Box>
-        </CohortBuilderLayout>
+          </PageSide>
+        </PageLayout>
       </TabPanel>
     </PageContainer>
   );

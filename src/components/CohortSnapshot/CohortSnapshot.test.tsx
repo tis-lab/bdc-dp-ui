@@ -1,10 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import CohortSnapshot from "./CohortSnapshot";
 import { SUMMED_TOTALS_NOTE } from "../../utils/summary";
-import {
-  t2dFemaleSummary,
-  t2dSummary,
-} from "../../mocks/SYNTHETIC.cohortSummary";
+import { t2dSummary } from "../../mocks/SYNTHETIC.cohortSummary";
 
 // jest.config.js maps echarts-for-react to src/test/echartsStub.tsx,
 // which lists each slice as "name: value"
@@ -170,11 +167,24 @@ describe("CohortSnapshot", () => {
       />,
     );
 
+    const narrowed = {
+      ...t2dSummary,
+      studies: [
+        {
+          research_study: "palette:study_one",
+          name: null,
+          participant_count: 230,
+        },
+        {
+          research_study: "palette:study_two",
+          name: null,
+          participant_count: 250,
+        },
+      ],
+    };
+
     rerender(
-      <CohortSnapshot
-        filteredSummary={t2dFemaleSummary}
-        availableTotal={AVAILABLE}
-      />,
+      <CohortSnapshot filteredSummary={narrowed} availableTotal={AVAILABLE} />,
     );
 
     // 230 + 250

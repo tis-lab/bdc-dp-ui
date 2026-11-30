@@ -1,33 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { graphqlRequest } from "../api/graphql/graphqlRequest";
-import { getQueryEndpoint } from "../api/queryEndpoint";
 import {
-  AVAILABLE_PARTICIPANTS_QUERY,
-  AvailableParticipantsData,
-  RELEASE,
+  COHORT_SUMMARY_QUERY,
+  type CohortSummaryData,
   type CohortSummaryVariables,
-} from "../mocks/sampleSummaryResponse";
+} from "../api/graphql/queries/cohortSummary";
+import { getQueryEndpoint } from "../api/queryEndpoint";
 import { useFetch } from "../contexts/FetchContext";
 
-/**
- * Participants available, from pageLoadSnapshot. Fetched once per session.
- * null when the count is missing or suppressed.
- */
 export const useAvailableParticipants = () => {
   const endpoint = getQueryEndpoint("open");
   const fetch = useFetch();
 
   return useQuery({
-    queryKey: ["availableParticipants", RELEASE],
+    queryKey: ["availableParticipants"],
     queryFn: async ({ signal }) => {
       const data = await graphqlRequest<
-        AvailableParticipantsData,
+        CohortSummaryData,
         CohortSummaryVariables
       >({
         fetch,
         endpoint,
-        query: AVAILABLE_PARTICIPANTS_QUERY,
-        variables: { expression: { release: RELEASE } },
+        query: COHORT_SUMMARY_QUERY,
+        variables: { filter: null },
         signal,
       });
       const studies = data?.summary?.studies;

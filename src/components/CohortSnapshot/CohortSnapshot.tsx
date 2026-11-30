@@ -1,7 +1,7 @@
 import { useId, useMemo } from "react";
 import { Alert, AlertTitle, Typography, useTheme } from "@mui/material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
-import type { SummaryResponse } from "../../mocks/sampleSummaryResponse";
+import { SummaryResponse } from "../../api/graphql/queries/cohortSummary";
 import { ECHARTS_FILL, echarts } from "../../charts";
 import { cohortTotals, SUMMED_TOTALS_NOTE } from "../../utils/summary";
 import { MutedSkeleton } from "../LoadingSkeleton";
@@ -18,7 +18,7 @@ import {
 
 export interface Props {
   /** Summary for the current criteria; absent shows the available total. */
-  filteredSummary?: SummaryResponse;
+  filteredSummary?: SummaryResponse | null;
   /** null when unavailable. */
   availableTotal: number | null;
   /** First load only. */
@@ -38,7 +38,12 @@ export default function CohortSnapshot({
   const theme = useTheme();
 
   const totals = filteredSummary && cohortTotals(filteredSummary);
-  const cohortCount = totals ? totals.participants : availableTotal;
+  const noMatch = filteredSummary === null;
+  const cohortCount = noMatch
+    ? null
+    : totals
+      ? totals.participants
+      : availableTotal;
 
   const donut = useMemo(
     () => ({
@@ -104,7 +109,11 @@ export default function CohortSnapshot({
               style={ECHARTS_FILL}
             />
             <DonutCenter>
-              {cohortCount === null ? (
+              {noMatch ? (
+                <Typography variant="body1" component="p">
+                  No summary for this selection
+                </Typography>
+              ) : cohortCount === null ? (
                 <Typography variant="body1" component="p">
                   Not available
                 </Typography>

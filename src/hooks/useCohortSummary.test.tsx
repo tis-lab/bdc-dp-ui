@@ -12,7 +12,6 @@ import {
   OPEN_ENDPOINT as ENDPOINT,
 } from "../test/createWrapper";
 import { t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
-import { legacyT2dSummary } from "../mocks/SYNTHETIC.legacyCohortSummary";
 import { cohortTotals } from "../utils/summary";
 
 let client: QueryClient;
@@ -99,7 +98,7 @@ describe("useCohortSummary", () => {
   });
 
   it("sends the summary query with an include filter, and returns the class-first summary", async () => {
-    const fetchSpy = mockResponse({ data: { summary: legacyT2dSummary } });
+    const fetchSpy = mockResponse({ data: { summary: t2dSummary } });
 
     const { result } = renderHook(() => useCohortSummary(t2d), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -121,7 +120,7 @@ describe("useCohortSummary", () => {
   });
 
   it("sends a BDC concept's code", async () => {
-    const fetchSpy = mockResponse({ data: { summary: legacyT2dSummary } });
+    const fetchSpy = mockResponse({ data: { summary: t2dSummary } });
 
     const { result } = renderHook(
       () =>
@@ -149,7 +148,7 @@ describe("useCohortSummary", () => {
   });
 
   it("sends included and excluded concepts in a stable order", async () => {
-    const fetchSpy = mockResponse({ data: { summary: legacyT2dSummary } });
+    const fetchSpy = mockResponse({ data: { summary: t2dSummary } });
 
     const { result } = renderHook(
       () =>
@@ -184,17 +183,18 @@ describe("useCohortSummary", () => {
     );
   });
 
-  it("fails rather than showing zero when the summary is null", async () => {
+  it("resolves to null, not an error, when the API has no summary for the selection", async () => {
     mockResponse({ data: { summary: null } });
 
     const { result } = renderHook(() => useCohortSummary(t2d), { wrapper });
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.error?.message).toBe("Missing summary response");
+    expect(result.current.data).toBeNull();
+    expect(result.current.error).toBeNull();
   });
 
   it("is loading again, without the previous summary, for a new selection", async () => {
-    mockResponse({ data: { summary: legacyT2dSummary } });
+    mockResponse({ data: { summary: t2dSummary } });
     const { result, rerender } = renderHook(
       ({ criteria }) => useCohortSummary(criteria),
       { wrapper, initialProps: { criteria: t2d } },
@@ -208,7 +208,7 @@ describe("useCohortSummary", () => {
   });
 
   it("asks again with OR when AND/OR changes", async () => {
-    const fetchSpy = mockResponse({ data: { summary: legacyT2dSummary } });
+    const fetchSpy = mockResponse({ data: { summary: t2dSummary } });
     const two: Criteria = {
       include: [term("MONDO:0005148"), term("HP:0000822")],
       exclude: [],
@@ -229,7 +229,7 @@ describe("useCohortSummary", () => {
   });
 
   it("keeps nothing once every criterion is removed", async () => {
-    mockResponse({ data: { summary: legacyT2dSummary } });
+    mockResponse({ data: { summary: t2dSummary } });
     const { result, rerender } = renderHook(
       ({ criteria }) => useCohortSummary(criteria),
       { wrapper, initialProps: { criteria: t2d } },

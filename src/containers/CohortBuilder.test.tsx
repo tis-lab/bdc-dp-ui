@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CohortBuilder from "./CohortBuilder";
 import type { SearchItem } from "../api/graphql/queries/resolveTerms";
-import { legacyT2dSummary } from "../mocks/SYNTHETIC.legacyCohortSummary";
+import { t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
 import type { SummaryResponse } from "../api/graphql/queries/cohortSummary";
 import type { Criteria, CriteriaKind } from "../hooks/useCohortSummary";
 import {
@@ -13,12 +13,17 @@ import {
 const AVAILABLE = "2,000";
 
 const studiesOf = (...counts: number[]): SummaryResponse => ({
-  release: legacyT2dSummary.release,
-  min_count: legacyT2dSummary.min_count,
+  release: "example-release",
+  min_count: 10,
+  filter: [],
+  focus: [],
+  terms: {},
   studies: counts.map((participant_count, i) => ({
     research_study: `study_${i}`,
+    name: null,
     participant_count,
   })),
+  summary: { demographics: [] },
 });
 
 /**
@@ -32,7 +37,7 @@ const summaryFor = (filter: Record<string, unknown> | null) =>
       ? studiesOf(250, 200)
       : "or" in filter
         ? studiesOf(600, 600)
-        : legacyT2dSummary;
+        : t2dSummary;
 
 const mockHypertension: SearchItem = {
   __typename: "Term",

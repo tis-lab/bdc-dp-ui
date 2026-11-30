@@ -3,14 +3,14 @@ import userEvent from "@testing-library/user-event";
 import Demographics from "./Demographics";
 import { SUMMED_TOTALS_NOTE } from "../../utils/summary";
 import {
-  t2dFemaleSummary,
+  t2dSexOnlySummary,
   t2dSummary,
 } from "../../mocks/SYNTHETIC.cohortSummary";
 
 // jest.config.js maps echarts-for-react to src/test/echartsStub.tsx,
 // which lists each bar as "name: value"
 
-const SUPPRESSED_SEX = "Other (fewer than 10 per study, not shown)";
+const HIDDEN_ROW = "Some values not shown";
 
 describe("Demographics", () => {
   it("prompts for criteria, with no tabs, before there is a cohort", () => {
@@ -67,12 +67,12 @@ describe("Demographics", () => {
     expect(screen.getByText("Male: 450")).toBeInTheDocument();
   });
 
-  it("lists suppressed sex values as text, never as a bar or a number", () => {
+  it("lists hidden sex values as text, never as a bar or a number", () => {
     render(<Demographics filteredSummary={t2dSummary} />);
 
     // Shown as a plain line, not a "name: value" bar.
-    expect(screen.getByText(SUPPRESSED_SEX)).toBeInTheDocument();
-    expect(screen.queryByText(`${SUPPRESSED_SEX}: null`)).toBeNull();
+    expect(screen.getByText(HIDDEN_ROW)).toBeInTheDocument();
+    expect(screen.queryByText(`${HIDDEN_ROW}: null`)).toBeNull();
     // The hidden values are reported people, not missing ones, and their
     // total (10) must not be shown in any form.
     expect(screen.queryByText(/^Not reported/)).toBeNull();
@@ -86,7 +86,7 @@ describe("Demographics", () => {
     await user.click(screen.getByRole("tab", { name: "Race" }));
 
     expect(screen.getByText("Not reported: 15")).toBeInTheDocument();
-    expect(screen.queryByText(/not shown/)).toBeNull();
+    expect(screen.queryByText(HIDDEN_ROW)).toBeNull();
   });
 
   it("switches to race and ethnicity", async () => {
@@ -102,7 +102,7 @@ describe("Demographics", () => {
 
   it("says so when the cohort has no data for a breakdown", async () => {
     const user = userEvent.setup();
-    render(<Demographics filteredSummary={t2dFemaleSummary} />);
+    render(<Demographics filteredSummary={t2dSexOnlySummary} />);
 
     await user.click(screen.getByRole("tab", { name: "Ethnicity" }));
 

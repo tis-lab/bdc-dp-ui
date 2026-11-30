@@ -6,17 +6,6 @@ import {
 } from "../api/graphql/queries/resolveTerms";
 import { type CohortSummaryData } from "../api/graphql/queries/cohortSummary";
 import { getQueryEndpoint } from "../api/queryEndpoint";
-import { toClassFirst } from "../mocks/toClassFirst";
-import {
-  NESTED_SUMMARY_QUERY,
-  RELEASE,
-  type CohortExpression,
-  type CohortSummaryVariables,
-  type ConditionStatus,
-  type CriteriaGroup,
-  type CriteriaNode,
-  type CriterionType,
-} from "../mocks/sampleSummaryResponse";
 import { useFetch } from "../contexts/FetchContext";
 
 export type CriteriaKind = "include" | "exclude";
@@ -116,9 +105,7 @@ export const useCohortSummary = (criteria: Criteria) => {
         variables: { expression: expression! },
         signal,
       });
-      if (!data?.summary) throw new Error("Missing summary response");
-      // TODO: replace with new response mapping
-      return toClassFirst(data.summary, data.summary.min_count);
+      return data?.summary ?? null;
     },
     enabled: expression !== null,
   });

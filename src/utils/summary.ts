@@ -1,16 +1,15 @@
 import type {
   DemographicSummary,
-  DemographicValue,
   SummaryResponse,
   StudyCount,
-} from "../mocks/sampleSummaryResponse";
+} from "../api/graphql/queries/cohortSummary";
 import { enumToLabel } from "./text";
 
 export type DemographicSlot = DemographicSummary["summarized_slot"];
 
 export interface CategoryCount {
   label: string;
-  /** null = some values fell below min_count and are not shown; never display a number. */
+  /** null = some values have absent study contributions; never display a number. */
   count: number | null;
 }
 
@@ -31,39 +30,53 @@ export const percentOf = (count: number, total: number): number =>
 const sumCounts = (studies: StudyCount[]): number =>
   studies.reduce((sum, s) => sum + s.participant_count, 0);
 
-/** Switching on the value's own summarized_slot lets TS narrow it. */
-const codesOf = (value: DemographicValue): string[] => {
-  switch (value.summarized_slot) {
+/**
+ * Each value's codes and per-study counts. Switching on the group's slot
+ * (not each value's) narrows group.values, so a value without its own
+ * summarized_slot can't fall through and return undefined.
+ */
+const valuesOf = (
+  group: DemographicSummary,
+): { codes: string[]; studies: StudyCount[] }[] => {
+  switch (group.summarized_slot) {
     case "sex":
-      return [value.sex];
+      return group.values.map((v) => ({
+        codes: v.sex ? [v.sex] : [],
+        studies: v.studies,
+      }));
     case "race":
-      return value.race;
+      return group.values.map((v) => ({
+        codes: v.race ?? [],
+        studies: v.studies,
+      }));
     case "ethnicity":
-      return [value.ethnicity];
+      return group.values.map((v) => ({
+        codes: v.ethnicity ? [v.ethnicity] : [],
+        studies: v.studies,
+      }));
   }
 };
 
 /**
  * Per-category counts summed across studies, largest first.
  * "Not reported" = participants with no value for this slot (cohort minus the slot's own total).
- * Suppressed = values the API hid below min_count; shown without a count so it can't be back-calculated.
+ * Hidden = values with absent study contributions; listed without a count.
  */
 const sumBreakdown = (
   summary: SummaryResponse,
   slot: DemographicSlot,
   participants: number,
 ): CategoryCount[] => {
-  const group = summary.summary.demographics.find(
+  const group = summary.summary.demographics?.find(
     (d) => d.summarized_slot === slot,
   );
   // No study reports this slot.
   if (!group || group.studies.length === 0) return [];
 
   const counts = new Map<string, number>();
-  for (const value of group.values) {
-    const label = codesOf(value).filter(Boolean).map(enumToLabel).join(", ");
-    if (label)
-      counts.set(label, (counts.get(label) ?? 0) + sumCounts(value.studies));
+  for (const { codes, studies } of valuesOf(group)) {
+    const label = codes.map(enumToLabel).join(", ");
+    if (label) counts.set(label, (counts.get(label) ?? 0) + sumCounts(studies));
   }
 
   const rows: CategoryCount[] = [...counts]
@@ -74,7 +87,7 @@ const sumBreakdown = (
   const shown = [...counts.values()].reduce((sum, c) => sum + c, 0);
   if (slotTotal > shown)
     rows.push({
-      label: `Other (fewer than ${summary.min_count} per study, not shown)`,
+      label: "Some values not shown",
       count: null,
     });
 

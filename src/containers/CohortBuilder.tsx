@@ -1,5 +1,5 @@
 import { useCallback, useId, useState } from "react";
-import { Divider, Tab, Tabs } from "@mui/material";
+import { Box, Button, Divider, Tab, Tabs } from "@mui/material";
 import ConceptSearch from "../components/ConceptSearch";
 import CohortCriteria from "../components/CohortCriteria";
 import CohortSnapshot from "../components/CohortSnapshot";
@@ -15,11 +15,18 @@ import {
   getSearchItemKey,
   type SearchItem,
 } from "../api/graphql/queries/resolveTerms";
-import { CohortBuilderLayout, Column, Overview } from "./CohortBuilder.styles";
+import {
+  ButtonLayout,
+  CohortBuilderLayout,
+  Column,
+  Overview,
+} from "./CohortBuilder.styles";
 import PageHeader from "../components/PageHeader/PageHeader";
 import { PageContainer } from "../components/PageContainer/PageContainer.styles";
 import TabPanel, { tabProps } from "../components/TabPanel/TabPanel";
 import { TabLayout } from "../components/Tab/Tab.styles";
+import { ArrowForward } from "@mui/icons-material";
+import { useNavigate } from "react-router";
 
 // ----------------------------------------------------------------------
 
@@ -39,6 +46,7 @@ const addTo =
 export default function CohortBuilder() {
   const titleId = useId();
   const tabId = useId();
+  const navigate = useNavigate();
   const [tab, setTab] = useState("concept");
   const [criteria, setCriteria] = useState<Criteria>({
     include: [],
@@ -48,6 +56,7 @@ export default function CohortBuilder() {
 
   const availableTotal = useAvailableParticipants();
   const filteredSummary = useCohortSummary(criteria);
+  const hasCriteria = criteria.include.length + criteria.exclude.length > 0;
 
   const handleInclude = useCallback(
     (item: SearchItem) => setCriteria(addTo("include", item)),
@@ -66,6 +75,10 @@ export default function CohortBuilder() {
     (match: CriteriaMatch) => setCriteria((prev) => ({ ...prev, match })),
     [],
   );
+
+  const handleRefine = useCallback(() => {
+    navigate("../refine");
+  }, [navigate]);
 
   return (
     <PageContainer>
@@ -103,20 +116,36 @@ export default function CohortBuilder() {
             />
           </Column>
 
-          <Overview aria-label="Cohort overview">
-            <CohortSnapshot
-              filteredSummary={filteredSummary.data}
-              availableTotal={availableTotal.data ?? null}
-              isLoading={availableTotal.isLoading || filteredSummary.isLoading}
-              error={availableTotal.error ?? filteredSummary.error}
-            />
-            <Divider />
-            <Demographics
-              filteredSummary={filteredSummary.data}
-              isLoading={filteredSummary.isLoading}
-              error={filteredSummary.error}
-            />
-          </Overview>
+          <Box>
+            <Overview aria-label="Cohort overview">
+              <CohortSnapshot
+                filteredSummary={filteredSummary.data}
+                availableTotal={availableTotal.data ?? null}
+                isLoading={
+                  availableTotal.isLoading || filteredSummary.isLoading
+                }
+                error={availableTotal.error ?? filteredSummary.error}
+              />
+              <Divider />
+              <Demographics
+                filteredSummary={filteredSummary.data}
+                isLoading={filteredSummary.isLoading}
+                error={filteredSummary.error}
+              />
+            </Overview>
+            {hasCriteria && (
+              <ButtonLayout>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  endIcon={<ArrowForward />}
+                  onClick={handleRefine}
+                >
+                  Review & Refine Cohort
+                </Button>
+              </ButtonLayout>
+            )}
+          </Box>
         </CohortBuilderLayout>
       </TabPanel>
     </PageContainer>

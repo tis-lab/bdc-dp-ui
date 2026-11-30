@@ -46,7 +46,7 @@ const codesOf = (value: DemographicValue): string[] => {
 /**
  * Per-category counts summed across studies, largest first.
  * "Not reported" = participants with no value for this slot (cohort minus the slot's own total).
- * Suppressed = values the API hid below min_count; shown without a count so it can't be back-calculated.
+ * Suppressed = values with absent study contributions.
  */
 const sumBreakdown = (
   summary: SummaryResponse,
@@ -74,7 +74,7 @@ const sumBreakdown = (
   const shown = [...counts.values()].reduce((sum, c) => sum + c, 0);
   if (slotTotal > shown)
     rows.push({
-      label: `Other (fewer than ${summary.min_count} per study, not shown)`,
+      label: "Some values not shown",
       count: null,
     });
 

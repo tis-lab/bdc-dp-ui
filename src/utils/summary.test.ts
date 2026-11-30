@@ -30,7 +30,7 @@ describe("cohortTotals demographics", () => {
     expect(cohortTotals(t2dSummary).demographics.sex).toEqual([
       { label: "Female", count: 480 },
       { label: "Male", count: 450 },
-      { label: "Other (fewer than 10 per study, not shown)", count: null },
+      { label: "Some values not shown", count: null },
     ]);
   });
 

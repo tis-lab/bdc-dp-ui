@@ -10,7 +10,7 @@ import {
 // jest.config.js maps echarts-for-react to src/test/echartsStub.tsx,
 // which lists each bar as "name: value"
 
-const SUPPRESSED_SEX = "Other (fewer than 10 per study, not shown)";
+const SUPPRESSED_SEX = "Some values not shown";
 
 describe("Demographics", () => {
   it("prompts for criteria, with no tabs, before there is a cohort", () => {

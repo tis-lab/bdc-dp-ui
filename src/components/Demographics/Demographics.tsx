@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Alert, Tab, Tabs, Typography, useTheme } from "@mui/material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
-import type { SummaryResponse } from "../../mocks/sampleSummaryResponse";
+import { SummaryResponse } from "../../api/graphql/queries/cohortSummary";
 import { ECHARTS_FILL, echarts } from "../../charts";
 import {
   cohortTotals,
@@ -26,7 +26,7 @@ const SLOTS: { slot: DemographicSlot; label: string }[] = [
 
 export interface Props {
   /** Summary for the current criteria; absent shows the empty state. */
-  filteredSummary?: SummaryResponse;
+  filteredSummary?: SummaryResponse | null;
   /** First load only. */
   isLoading?: boolean;
   error?: Error | null;
@@ -76,6 +76,8 @@ export default function Demographics({
             label="Loading demographics"
           />
         </BarArea>
+      ) : filteredSummary === null ? (
+        <EmptyState description="No summary is available for this selection." />
       ) : (
         <EmptyState description="Include a concept to see its demographic breakdown." />
       )}

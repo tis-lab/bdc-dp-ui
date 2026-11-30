@@ -8,7 +8,6 @@ import {
   type SummaryFilter,
 } from "../api/graphql/queries/cohortSummary";
 import { getQueryEndpoint } from "../api/queryEndpoint";
-import { toClassFirst } from "../mocks/toClassFirst";
 
 export type CriteriaKind = "include" | "exclude";
 
@@ -78,9 +77,7 @@ export const useCohortSummary = (criteria: Criteria) => {
         variables: { filter },
         signal,
       });
-      if (!data?.summary) throw new Error("Missing summary response");
-      // TODO: remove toClassFirst after new endpoint is ready
-      return toClassFirst(data.summary, data.summary.min_count);
+      return data?.summary ?? null;
     },
     enabled: filter !== null,
   });

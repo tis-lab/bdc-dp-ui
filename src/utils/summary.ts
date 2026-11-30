@@ -3,7 +3,7 @@ import type {
   DemographicValue,
   SummaryResponse,
   StudyCount,
-} from "../mocks/sampleSummaryResponse";
+} from "../api/graphql/queries/cohortSummary";
 import { enumToLabel } from "./text";
 
 export type DemographicSlot = DemographicSummary["summarized_slot"];
@@ -53,7 +53,7 @@ const sumBreakdown = (
   slot: DemographicSlot,
   participants: number,
 ): CategoryCount[] => {
-  const group = summary.summary.demographics.find(
+  const group = summary.summary.demographics?.find(
     (d) => d.summarized_slot === slot,
   );
   // No study reports this slot.

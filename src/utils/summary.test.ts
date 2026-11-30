@@ -1,5 +1,9 @@
 import { cohortTotals, percentOf } from "./summary";
-import { t2dFemaleSummary, t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
+import {
+  overviewSummary,
+  t2dSummary,
+  t2dSexOnlySummary,
+} from "../mocks/SYNTHETIC.cohortSummary";
 
 describe("cohortTotals", () => {
   it("sums participants and counts studies", () => {
@@ -7,7 +11,7 @@ describe("cohortTotals", () => {
       participants: 940,
       studies: 2,
     });
-    expect(cohortTotals(t2dFemaleSummary).participants).toBe(480);
+    expect(cohortTotals(overviewSummary).participants).toBe(2250);
   });
 });
 
@@ -59,6 +63,7 @@ describe("cohortTotals demographics", () => {
   });
 
   it("is empty when no study reports the slot", () => {
-    expect(cohortTotals(t2dFemaleSummary).demographics.ethnicity).toEqual([]);
+    expect(cohortTotals(t2dSexOnlySummary).demographics.ethnicity).toEqual([]);
+    expect(cohortTotals(t2dSexOnlySummary).demographics.race).toEqual([]);
   });
 });

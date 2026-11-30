@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import Demographics from "./Demographics";
 import { SUMMED_TOTALS_NOTE } from "../../utils/summary";
 import {
-  t2dFemaleSummary,
+  t2dSexOnlySummary,
   t2dSummary,
 } from "../../mocks/SYNTHETIC.cohortSummary";
 
@@ -102,7 +102,7 @@ describe("Demographics", () => {
 
   it("says so when the cohort has no data for a breakdown", async () => {
     const user = userEvent.setup();
-    render(<Demographics filteredSummary={t2dFemaleSummary} />);
+    render(<Demographics filteredSummary={t2dSexOnlySummary} />);
 
     await user.click(screen.getByRole("tab", { name: "Ethnicity" }));
 

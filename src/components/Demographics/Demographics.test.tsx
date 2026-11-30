@@ -86,7 +86,7 @@ describe("Demographics", () => {
     await user.click(screen.getByRole("tab", { name: "Race" }));
 
     expect(screen.getByText("Not reported: 15")).toBeInTheDocument();
-    expect(screen.queryByText(/not shown/)).toBeNull();
+    expect(screen.queryByText(SUPPRESSED_SEX)).toBeNull();
   });
 
   it("switches to race and ethnicity", async () => {

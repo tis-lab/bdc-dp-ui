@@ -27,7 +27,7 @@ describe("percentOf", () => {
 });
 
 describe("cohortTotals demographics", () => {
-  it("sums sex across studies, flagging suppressed values without a count", () => {
+  it("sums sex across studies, flagging hidden values without a count", () => {
     expect(cohortTotals(t2dSummary).demographics.sex).toEqual([
       { label: "Female", count: 480 },
       { label: "Male", count: 450 },
@@ -35,7 +35,7 @@ describe("cohortTotals demographics", () => {
     ]);
   });
 
-  it("never shows a count that would reveal suppressed values", () => {
+  it("never shows a count that would reveal hidden values", () => {
     const shown = cohortTotals(t2dSummary).demographics.sex.reduce(
       (sum, r) => sum + (r.count ?? 0),
       0,

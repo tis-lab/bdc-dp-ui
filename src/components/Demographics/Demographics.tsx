@@ -92,12 +92,12 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
   const total = totals.participants;
   const rows = totals.demographics[slot];
 
-  // Suppressed rows (count: null) have no number to chart; they're listed as text
+  // Hidden rows (count: null) have no number to chart; they're listed as text
   // below the chart so nothing ever renders "null", 0 or a percentage for them.
-  const { counted, suppressed } = useMemo(
+  const { counted, hidden } = useMemo(
     () => ({
       counted: rows.filter(isCounted),
-      suppressed: rows.filter((r) => !isCounted(r)),
+      hidden: rows.filter((r) => !isCounted(r)),
     }),
     [rows],
   );
@@ -168,7 +168,7 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
         </BarArea>
       )}
 
-      {suppressed.map((r) => (
+      {hidden.map((r) => (
         <Typography key={r.label} variant="body2" color="text.secondary">
           {r.label}
         </Typography>

@@ -36,7 +36,7 @@ export type Ethnicity = "HISPANIC_OR_LATINO" | "NOT_HISPANIC_OR_LATINO";
 
 // ---------- Shared building blocks ----------
 
-/** Count for one study. A study is omitted when its count is suppressed (< min_count) or absent. */
+/** Count for one study. A study may be absent from a value's list; absent is not zero. */
 export interface StudyCount {
   research_study: Curie;
   participant_count: number;

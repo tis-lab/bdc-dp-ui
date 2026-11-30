@@ -60,7 +60,7 @@ const valuesOf = (
 /**
  * Per-category counts summed across studies, largest first.
  * "Not reported" = participants with no value for this slot (cohort minus the slot's own total).
- * Suppressed = values with absent study contributions.
+ * Hidden = values with absent study contributions; listed without a count.
  */
 const sumBreakdown = (
   summary: SummaryResponse,

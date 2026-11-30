@@ -4,6 +4,7 @@ import {
   t2dSummary,
   t2dSexOnlySummary,
 } from "../mocks/SYNTHETIC.cohortSummary";
+import { SummaryResponse } from "../api/graphql/queries/cohortSummary";
 
 describe("cohortTotals", () => {
   it("sums participants and counts studies", () => {
@@ -65,5 +66,21 @@ describe("cohortTotals demographics", () => {
   it("is empty when no study reports the slot", () => {
     expect(cohortTotals(t2dSexOnlySummary).demographics.ethnicity).toEqual([]);
     expect(cohortTotals(t2dSexOnlySummary).demographics.race).toEqual([]);
+  });
+
+  it("counts values that don't carry their own summarized_slot", () => {
+    const withoutValueSlots = {
+      ...t2dSummary,
+      summary: {
+        demographics: t2dSummary.summary.demographics?.map((d) => ({
+          ...d,
+          values: d.values.map(({ summarized_slot, ...rest }) => rest),
+        })),
+      },
+    } as unknown as SummaryResponse;
+
+    expect(cohortTotals(withoutValueSlots).demographics).toEqual(
+      cohortTotals(t2dSummary).demographics,
+    );
   });
 });

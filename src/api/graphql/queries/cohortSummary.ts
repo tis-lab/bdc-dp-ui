@@ -60,7 +60,7 @@ export interface Term {
   vocabulary?: string;
 }
 
-// ---------- Summary: demographics (discriminated on summarized_slot) ----------
+// ---------- Summary: demographics ----------
 
 interface DemographicValueBase {
   id: Curie;
@@ -95,9 +95,6 @@ export interface EthnicitySummary extends ClassSummary<EthnicityValue> {
 }
 
 export type DemographicSummary = SexSummary | RaceSummary | EthnicitySummary;
-
-/** One demographic value of any slot: SexValue | RaceValue | EthnicityValue. */
-export type DemographicValue = DemographicSummary["values"][number];
 
 export interface Summary {
   demographics?: DemographicSummary[];

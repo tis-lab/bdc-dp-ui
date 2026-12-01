@@ -80,8 +80,7 @@ export const useCohortSummary = (criteria: Criteria) => {
         variables: { filter },
         signal,
       });
-      if (!data?.summary) throw new Error("Missing summary response");
-      return data.summary;
+      return data?.summary ?? null;
     },
     enabled: filter !== null,
   });

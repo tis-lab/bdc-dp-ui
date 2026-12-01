@@ -6,7 +6,7 @@ import {
   PageSide,
 } from "../components/PageContainer/PageContainer.styles";
 import { useId } from "react";
-import { Chip } from "@mui/material";
+import AdditionalFilters from "../components/AdditionalFilters/AdditionalFilters";
 
 export default function Refinement() {
   const titleId = useId();
@@ -21,8 +21,7 @@ export default function Refinement() {
       <PageLayout>
         <PageColumn>
           <div>Cohort Definition</div>
-          <div>Additional Filters</div>
-          <Chip label="+ Age" variant="outlined" />
+          <AdditionalFilters />
         </PageColumn>
 
         <PageSide>

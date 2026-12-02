@@ -1,4 +1,4 @@
-import { styled } from "@mui/material";
+import { Box, styled } from "@mui/material";
 import { Panel } from "../components/Panel/Panel.styles";
 
 // ----------------------------------------------------------------------
@@ -23,4 +23,10 @@ export const Column = styled("div")(({ theme }) => ({
 export const Overview = styled(Panel)(({ theme }) => ({
   gap: theme.spacing(2),
   alignSelf: "start",
+}));
+
+export const ButtonLayout = styled(Box)(({ theme }) => ({
+  display: "flex",
+  justifyContent: "center",
+  marginTop: theme.spacing(2),
 }));

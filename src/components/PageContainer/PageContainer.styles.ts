@@ -1,4 +1,5 @@
 import { Box, Container, styled } from "@mui/material";
+import { Panel } from "../Panel/Panel.styles";
 
 export const PageContainer = styled(Container)(({ theme }) => ({
   paddingTop: theme.spacing(9),
@@ -25,4 +26,9 @@ export const PageSide = styled(Box)(({ theme }) => ({
   flexDirection: "column",
   justifyContent: "center",
   gap: theme.spacing(2),
+}));
+
+export const PageOverview = styled(Panel)(({ theme }) => ({
+  gap: theme.spacing(2),
+  alignSelf: "start",
 }));

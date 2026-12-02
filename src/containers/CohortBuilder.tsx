@@ -15,12 +15,12 @@ import {
   getSearchItemKey,
   type SearchItem,
 } from "../api/graphql/queries/resolveTerms";
-import { Overview } from "./CohortBuilder.styles";
 import PageHeader from "../components/PageHeader/PageHeader";
 import {
   PageColumn,
   PageContainer,
   PageLayout,
+  PageOverview,
   PageSide,
 } from "../components/PageContainer/PageContainer.styles";
 import TabPanel, { tabProps } from "../components/TabPanel/TabPanel";
@@ -117,7 +117,7 @@ export default function CohortBuilder() {
           </PageColumn>
 
           <PageSide>
-            <Overview aria-label="Cohort overview">
+            <PageOverview aria-label="Cohort overview">
               <CohortSnapshot
                 filteredSummary={filteredSummary.data}
                 availableTotal={availableTotal.data ?? null}
@@ -132,7 +132,7 @@ export default function CohortBuilder() {
                 isLoading={filteredSummary.isLoading}
                 error={filteredSummary.error}
               />
-            </Overview>
+            </PageOverview>
             {hasCriteria && (
               <Button
                 variant="contained"

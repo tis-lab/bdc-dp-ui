@@ -1,12 +1,15 @@
-import PageHeader from "../components/PageHeader";
 import {
   PageColumn,
   PageContainer,
   PageLayout,
+  PageOverview,
   PageSide,
 } from "../components/PageContainer/PageContainer.styles";
 import { useId } from "react";
 import AdditionalFilters from "../components/AdditionalFilters/AdditionalFilters";
+import { ArrowForward } from "@mui/icons-material";
+import { Button, Divider } from "@mui/material";
+import PageHeader from "../components/PageHeader";
 
 export default function Refinement() {
   const titleId = useId();
@@ -25,34 +28,31 @@ export default function Refinement() {
         </PageColumn>
 
         <PageSide>
-          {/* <Overview aria-label="Cohort overview">
-              <CohortSnapshot
+          <PageOverview aria-label="Cohort overview">
+            {/* <CohortSnapshot
                 filteredSummary={filteredSummary.data}
                 availableTotal={availableTotal.data ?? null}
                 isLoading={
                   availableTotal.isLoading || filteredSummary.isLoading
                 }
                 error={availableTotal.error ?? filteredSummary.error}
-              />
-              <Divider />
-              <Demographics
+              /> */}
+            <Divider />
+            {/* <Demographics
                 filteredSummary={filteredSummary.data}
                 isLoading={filteredSummary.isLoading}
                 error={filteredSummary.error}
-              />
-            </Overview>
-            {hasCriteria && (
-              <ButtonLayout>
-                <Button
-                  variant="contained"
-                  fullWidth
-                  endIcon={<ArrowForward />}
-                  onClick={handleRefine}
-                >
-                  Continue to Visualization
-                </Button>
-              </ButtonLayout>
-            )} */}
+              /> */}
+          </PageOverview>
+
+          <Button
+            variant="contained"
+            fullWidth
+            endIcon={<ArrowForward />}
+            // onClick={handleRefine}
+          >
+            Continue to Visualizations
+          </Button>
         </PageSide>
       </PageLayout>
     </PageContainer>

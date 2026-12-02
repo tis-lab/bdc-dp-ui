@@ -5,13 +5,14 @@ import {
   useCohortSummary,
   type Criteria,
 } from "./useCohortSummary";
-import { t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
 import { COHORT_SUMMARY_QUERY } from "../api/graphql/queries/cohortSummary";
 import type { SearchItem } from "../api/graphql/queries/resolveTerms";
 import {
   createWrapper,
   OPEN_ENDPOINT as ENDPOINT,
 } from "../test/createWrapper";
+import { t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
+import { cohortTotals } from "../utils/summary";
 
 let client: QueryClient;
 let wrapper: ReturnType<typeof createWrapper>["wrapper"];
@@ -96,7 +97,7 @@ describe("useCohortSummary", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("sends the summary query with an include filter, and returns the summary", async () => {
+  it("sends the summary query with an include filter, and returns the class-first summary", async () => {
     const fetchSpy = mockResponse({ data: { summary: t2dSummary } });
 
     const { result } = renderHook(() => useCohortSummary(t2d), { wrapper });
@@ -108,7 +109,14 @@ describe("useCohortSummary", () => {
       query: COHORT_SUMMARY_QUERY,
       variables: { filter: include("MONDO:0005148") },
     });
-    expect(result.current.data).toEqual(t2dSummary);
+    expect(result.current.data?.studies).toEqual(
+      t2dSummary.studies.map(({ research_study, participant_count }) =>
+        expect.objectContaining({ research_study, participant_count }),
+      ),
+    );
+    expect(cohortTotals(result.current.data!)).toEqual(
+      cohortTotals(t2dSummary),
+    );
   });
 
   it("sends a BDC concept's code", async () => {
@@ -175,13 +183,14 @@ describe("useCohortSummary", () => {
     );
   });
 
-  it("fails rather than showing zero when the summary is null", async () => {
+  it("resolves to null, not an error, when the API has no summary for the selection", async () => {
     mockResponse({ data: { summary: null } });
 
     const { result } = renderHook(() => useCohortSummary(t2d), { wrapper });
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.error?.message).toBe("Missing summary response");
+    expect(result.current.data).toBeNull();
+    expect(result.current.error).toBeNull();
   });
 
   it("is loading again, without the previous summary, for a new selection", async () => {

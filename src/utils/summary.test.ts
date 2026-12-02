@@ -1,5 +1,10 @@
 import { cohortTotals, percentOf } from "./summary";
-import { t2dFemaleSummary, t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
+import {
+  overviewSummary,
+  t2dSummary,
+  t2dSexOnlySummary,
+} from "../mocks/SYNTHETIC.cohortSummary";
+import { SummaryResponse } from "../api/graphql/queries/cohortSummary";
 
 describe("cohortTotals", () => {
   it("sums participants and counts studies", () => {
@@ -7,7 +12,7 @@ describe("cohortTotals", () => {
       participants: 940,
       studies: 2,
     });
-    expect(cohortTotals(t2dFemaleSummary).participants).toBe(480);
+    expect(cohortTotals(overviewSummary).participants).toBe(2250);
   });
 });
 
@@ -22,12 +27,21 @@ describe("percentOf", () => {
 });
 
 describe("cohortTotals demographics", () => {
-  it("sums sex across studies, with the remainder as not reported", () => {
+  it("sums sex across studies, flagging hidden values without a count", () => {
     expect(cohortTotals(t2dSummary).demographics.sex).toEqual([
       { label: "Female", count: 480 },
       { label: "Male", count: 450 },
-      { label: "Not reported", count: 10 },
+      { label: "Some values not shown", count: null },
     ]);
+  });
+
+  it("never shows a count that would reveal hidden values", () => {
+    const shown = cohortTotals(t2dSummary).demographics.sex.reduce(
+      (sum, r) => sum + (r.count ?? 0),
+      0,
+    );
+    // 940 would mean the hidden 10 had been added back as a number.
+    expect(shown).toBe(930);
   });
 
   it("orders race categories largest first, not reported last", () => {
@@ -50,6 +64,23 @@ describe("cohortTotals demographics", () => {
   });
 
   it("is empty when no study reports the slot", () => {
-    expect(cohortTotals(t2dFemaleSummary).demographics.ethnicity).toEqual([]);
+    expect(cohortTotals(t2dSexOnlySummary).demographics.ethnicity).toEqual([]);
+    expect(cohortTotals(t2dSexOnlySummary).demographics.race).toEqual([]);
+  });
+
+  it("counts values that don't carry their own summarized_slot", () => {
+    const withoutValueSlots = {
+      ...t2dSummary,
+      summary: {
+        demographics: t2dSummary.summary.demographics?.map((d) => ({
+          ...d,
+          values: d.values.map(({ summarized_slot, ...rest }) => rest),
+        })),
+      },
+    } as unknown as SummaryResponse;
+
+    expect(cohortTotals(withoutValueSlots).demographics).toEqual(
+      cohortTotals(t2dSummary).demographics,
+    );
   });
 });

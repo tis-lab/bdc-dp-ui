@@ -1,46 +1,114 @@
-// Subset of the middleware's summary response.
-
-export interface DemographyValue {
-  id: string;
-  participant_count: number;
-  sex?: string;
-  race?: string[];
-  ethnicity?: string;
-}
-
-export interface DemographySummary {
-  id: string;
-  summarized_slot: "sex" | "race" | "ethnicity";
-  participant_count: number;
-  values?: DemographyValue[];
-}
-
-export interface StudySummary {
-  research_study: string;
-  participant_count: number;
-  demographics?: DemographySummary[];
-}
-
-export interface SummaryResponse {
-  studies: StudySummary[];
-}
-
 export const COHORT_SUMMARY_QUERY = `
-  query GetSummary($filter: SummaryFilterInput) {
-    summary(filter: $filter) {
-      studies {
-        research_study
-        participant_count
+  query GetSummary($filter: SummaryFilterInput, $focus: [ID!]) {
+    summary(filter: $filter, focus: $focus) {
+      release
+      min_count
+      filter
+      focus
+      terms
+      studies { research_study name participant_count }
+      summary {
         demographics {
-          id
-          summarized_slot
-          participant_count
-          values { id participant_count sex race ethnicity }
+          id summarized_slot
+          studies { research_study participant_count }
+          values { id summarized_slot sex race ethnicity studies { research_study participant_count } }
         }
       }
     }
   }
 `;
+
+export type Curie = string;
+
+// ---------- Enums (observed values only) ----------
+
+export type Sex = "FEMALE" | "MALE" | "UNKNOWN";
+
+export type Race =
+  | "WHITE"
+  | "BLACK_OR_AFRICAN_AMERICAN"
+  | "ASIAN"
+  | "AMERICAN_INDIAN_OR_ALASKA_NATIVE"
+  | "MIDDLE_EASTERN_OR_NORTH_AFRICAN"
+  | "NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER";
+
+export type Ethnicity = "HISPANIC_OR_LATINO" | "NOT_HISPANIC_OR_LATINO";
+
+// ---------- Shared building blocks ----------
+
+/** Count for one study. A study may be absent from a value's list; absent is not zero. */
+export interface StudyCount {
+  research_study: Curie;
+  participant_count: number;
+}
+
+/** One summarized class (a slot, condition or measurement) and its values. */
+export interface ClassSummary<V> {
+  id: Curie;
+  studies: StudyCount[];
+  values: V[];
+}
+
+export interface StudyTotal extends StudyCount {
+  name: string | null;
+}
+
+// ---------- Vocabulary ----------
+
+export interface Term {
+  label: string;
+  vocabulary?: string;
+}
+
+// ---------- Summary: demographics ----------
+
+interface DemographicValueBase {
+  id: Curie;
+  studies: StudyCount[];
+}
+
+export interface SexValue extends DemographicValueBase {
+  summarized_slot: "sex";
+  sex: Sex;
+}
+
+export interface RaceValue extends DemographicValueBase {
+  summarized_slot: "race";
+  race: Race[];
+}
+
+export interface EthnicityValue extends DemographicValueBase {
+  summarized_slot: "ethnicity";
+  ethnicity: Ethnicity;
+}
+
+export interface SexSummary extends ClassSummary<SexValue> {
+  summarized_slot: "sex";
+}
+
+export interface RaceSummary extends ClassSummary<RaceValue> {
+  summarized_slot: "race";
+}
+
+export interface EthnicitySummary extends ClassSummary<EthnicityValue> {
+  summarized_slot: "ethnicity";
+}
+
+export type DemographicSummary = SexSummary | RaceSummary | EthnicitySummary;
+
+export interface Summary {
+  demographics?: DemographicSummary[];
+}
+
+export interface SummaryResponse {
+  release: string;
+  min_count: number;
+  filter: string[];
+  focus: Curie[];
+  terms: Record<Curie, Term>;
+  studies: StudyTotal[];
+  summary: Summary;
+}
 
 type ConditionSelection = "INCLUDE" | "EXCLUDE";
 
@@ -51,10 +119,12 @@ export type SummaryFilter =
   | { or: SummaryFilter[] };
 
 export interface CohortSummaryVariables {
-  /** null returns the unfiltered summary. */
+  /** null returns the unfiltered (page load) summary. */
   filter: SummaryFilter | null;
+  focus?: Curie[];
 }
 
 export interface CohortSummaryData {
+  /** null when no summary matches the selection; not an error. */
   summary: SummaryResponse | null;
 }

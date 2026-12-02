@@ -1,4 +1,3 @@
-import PageHeader from "../components/PageHeader";
 import {
   PageColumn,
   PageContainer,
@@ -16,6 +15,7 @@ import { useCriteria } from "../contexts/CriteriaContext";
 import { useAvailableParticipants } from "../hooks/useAvailableParticipants";
 import { useCohortSummary } from "../hooks/useCohortSummary";
 import { Navigate } from "react-router";
+import PageHeader from "../components/PageHeader";
 
 export default function Refinement() {
   const titleId = useId();

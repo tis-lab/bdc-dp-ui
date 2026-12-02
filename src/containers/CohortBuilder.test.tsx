@@ -14,10 +14,17 @@ import { MemoryRouter } from "react-router";
 const AVAILABLE = "2,000";
 
 const studiesOf = (...counts: number[]): SummaryResponse => ({
+  release: "example-release",
+  min_count: 10,
+  filter: [],
+  focus: [],
+  terms: {},
   studies: counts.map((participant_count, i) => ({
     research_study: `study_${i}`,
+    name: null,
     participant_count,
   })),
+  summary: { demographics: [] },
 });
 
 /**

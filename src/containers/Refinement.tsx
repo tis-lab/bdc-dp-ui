@@ -5,7 +5,7 @@ import {
   PageOverview,
   PageSide,
 } from "../components/PageContainer/PageContainer.styles";
-import { useId } from "react";
+import { useCallback, useId } from "react";
 import AdditionalFilters from "../components/AdditionalFilters/AdditionalFilters";
 import { Button, Divider } from "@mui/material";
 import { ArrowForward } from "@mui/icons-material";
@@ -16,18 +16,27 @@ import { useAvailableParticipants } from "../hooks/useAvailableParticipants";
 import { useCohortSummary } from "../hooks/useCohortSummary";
 import { Navigate } from "react-router";
 import PageHeader from "../components/PageHeader";
+import CohortDefinitions from "../components/CohortDefinitions";
+import { useNavigate } from "react-router";
+import CohortBreadcrumbs from "../components/CohortBreadcrumbs";
 
 export default function Refinement() {
   const titleId = useId();
+  const navigate = useNavigate();
 
-  const { criteria, hasCriteria } = useCriteria();
+  const { criteria, hasCriteria, remove } = useCriteria();
   const availableTotal = useAvailableParticipants();
   const filteredSummary = useCohortSummary(criteria);
+
+  const handleVisualize = useCallback(() => {
+    navigate("../visualize");
+  }, [navigate]);
 
   if (!hasCriteria) return <Navigate to="../build" replace />;
 
   return (
     <PageContainer>
+      <CohortBreadcrumbs current="refine" />
       <PageHeader
         id={titleId}
         title="Refine Cohort"
@@ -35,7 +44,7 @@ export default function Refinement() {
       />
       <PageLayout>
         <PageColumn>
-          <div>Cohort Definition</div>
+          <CohortDefinitions criteria={criteria} onRemove={remove} />
           <AdditionalFilters />
         </PageColumn>
 
@@ -55,7 +64,12 @@ export default function Refinement() {
             />
           </PageOverview>
 
-          <Button variant="contained" fullWidth endIcon={<ArrowForward />}>
+          <Button
+            variant="contained"
+            fullWidth
+            endIcon={<ArrowForward />}
+            onClick={handleVisualize}
+          >
             Continue to Visualizations
           </Button>
         </PageSide>

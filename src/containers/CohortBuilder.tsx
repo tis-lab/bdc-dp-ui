@@ -19,6 +19,7 @@ import { ArrowForward } from "@mui/icons-material";
 import { useNavigate } from "react-router";
 import CohortCriteria from "../components/CohortCriteria";
 import { useCriteria } from "../contexts/CriteriaContext";
+import CohortBreadcrumbs from "../components/CohortBreadcrumbs";
 
 export default function CohortBuilder() {
   const titleId = useId();
@@ -37,6 +38,7 @@ export default function CohortBuilder() {
 
   return (
     <PageContainer>
+      <CohortBreadcrumbs current="build" />
       <PageHeader
         id={titleId}
         title="Build a Cohort"
@@ -49,10 +51,6 @@ export default function CohortBuilder() {
           aria-labelledby={titleId}
         >
           <Tab label="Search Concepts" {...tabProps(tabId, "concept")} />
-          {/* <Tab
-            label="Existing Definitions"
-            {...tabProps(tabId, "definitions")}
-          /> */}
         </Tabs>
       </TabLayout>
       <TabPanel tabId={tabId} value="concept" current={tab}>

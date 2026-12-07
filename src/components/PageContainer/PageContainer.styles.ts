@@ -12,6 +12,7 @@ export const PageLayout = styled("div")(({ theme }) => ({
   [theme.breakpoints.up("md")]: {
     gridTemplateColumns: "minmax(0, 2fr) minmax(280px, 1fr)",
   },
+  marginTop: theme.spacing(2),
 }));
 
 export const PageColumn = styled("div")(({ theme }) => ({

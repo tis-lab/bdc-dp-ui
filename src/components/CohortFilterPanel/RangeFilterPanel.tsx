@@ -46,7 +46,7 @@ export default function RangeFilterPanel({ def, onCancel }: Props) {
         size="small"
         color="primary"
         value={display}
-        onChange={(_, op) => setDisplay(op)}
+        onChange={(_, op) => op && setDisplay(op)}
         aria-label="Comparison"
       >
         <ToggleButton value="between">Between</ToggleButton>

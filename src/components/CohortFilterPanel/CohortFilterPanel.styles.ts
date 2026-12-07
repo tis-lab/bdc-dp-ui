@@ -21,8 +21,8 @@ export const RangeFieldGroup = styled(Box)(({ theme }) => ({
   alignItems: "flex-start",
 }));
 
-export const MultiFormGroup = styled(FormGroup)(({ theme }) => ({
+export const MultiFormGroup = styled(FormGroup)({
   maxHeight: 300,
   overflowY: "auto",
   flexWrap: "nowrap",
-}));
+});

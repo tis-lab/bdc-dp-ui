@@ -1,7 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CriteriaSection from "./CriteriaSection";
-import type { SearchItem } from "../../api/graphql/queries/resolveTerms";
+import {
+  getSearchItemKey,
+  type SearchItem,
+} from "../../api/graphql/queries/resolveTerms";
+import {
+  DEFAULT_VALUE_REFINEMENT,
+  type ValueRefinementValue,
+} from "../Refinement/ValueRefinement";
 
 const hypertension: SearchItem = {
   __typename: "Term",
@@ -89,5 +96,100 @@ describe("CriteriaSection", () => {
 
     expect(onRemove).toHaveBeenCalledTimes(1);
     expect(onRemove).toHaveBeenCalledWith(systolicBp);
+  });
+
+  it("renders its children inside the section", () => {
+    render(
+      <CriteriaSection
+        title="Include"
+        emptyText="No criteria added"
+        items={[hypertension]}
+        onRemove={jest.fn()}
+      >
+        <button type="button">Match all</button>
+      </CriteriaSection>,
+    );
+
+    expect(
+      within(screen.getByRole("region", { name: "Include" })).getByRole(
+        "button",
+        { name: "Match all" },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  describe("refinement", () => {
+    const valueInputs = () =>
+      screen.queryAllByRole("spinbutton", { name: "Value" });
+
+    const renderSection = (
+      props: Partial<React.ComponentProps<typeof CriteriaSection>> = {},
+    ) =>
+      render(
+        <CriteriaSection
+          title="Include"
+          emptyText="No criteria added"
+          items={[hypertension, systolicBp]}
+          onRemove={jest.fn()}
+          {...props}
+        />,
+      );
+
+    it("is hidden by default, even with a handler", () => {
+      renderSection({ onRefinementChange: jest.fn() });
+      expect(valueInputs()).toHaveLength(0);
+    });
+
+    it("is hidden without a handler, even when requested", () => {
+      renderSection({ showRefinement: true });
+      expect(valueInputs()).toHaveLength(0);
+    });
+
+    it("shows one input per item", () => {
+      renderSection({ showRefinement: true, onRefinementChange: jest.fn() });
+      expect(valueInputs()).toHaveLength(2);
+    });
+
+    it("shows the empty text and no inputs when there are no items", () => {
+      renderSection({
+        items: [],
+        showRefinement: true,
+        onRefinementChange: jest.fn(),
+      });
+
+      expect(screen.getByText("No criteria added")).toBeInTheDocument();
+      expect(valueInputs()).toHaveLength(0);
+    });
+
+    it("looks up each card's value by item key, not by code", () => {
+      // hypertension and systolicBp share the code HP:0000822
+      const saved: ValueRefinementValue = {
+        ...DEFAULT_VALUE_REFINEMENT,
+        value: 120,
+      };
+      renderSection({
+        showRefinement: true,
+        onRefinementChange: jest.fn(),
+        refinements: { [getSearchItemKey(systolicBp)]: saved },
+      });
+
+      const [hypertensionInput, systolicInput] = valueInputs();
+      expect(hypertensionInput).toHaveValue(null);
+      expect(systolicInput).toHaveValue(120);
+    });
+
+    it("reports a change with the item that was edited", async () => {
+      const user = userEvent.setup();
+      const onRefinementChange = jest.fn();
+      renderSection({ showRefinement: true, onRefinementChange });
+
+      await user.type(valueInputs()[1], "9");
+
+      expect(onRefinementChange).toHaveBeenCalledTimes(1);
+      expect(onRefinementChange).toHaveBeenCalledWith(systolicBp, {
+        ...DEFAULT_VALUE_REFINEMENT,
+        value: 9,
+      });
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import CohortBreadcrumbs from "./CohortBreadcrumbs";
+import CohortBreadcrumbs from "./PageBreadcrumbs";
 
 const renderAt = (path: "/build" | "/refine") =>
   render(

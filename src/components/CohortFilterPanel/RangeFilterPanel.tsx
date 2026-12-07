@@ -25,7 +25,6 @@ export default function RangeFilterPanel({ def, onCancel }: Props) {
   const showMin = display !== "lte";
   const showMax = display !== "gte";
 
-  //   TODO: move this out to a separate component
   const numberField = (key: "min" | "max", label: string) => (
     <TextField
       label={label}

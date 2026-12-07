@@ -15,6 +15,7 @@ import type {
   CriteriaKind,
   CriteriaMatch,
 } from "../hooks/useCohortSummary";
+import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
 
 const without = (items: SearchItem[], item: SearchItem) =>
   items.filter((i) => getSearchItemKey(i) !== getSearchItemKey(item));
@@ -42,6 +43,8 @@ interface CriteriaContextValue {
   remove: (kind: CriteriaKind) => (item: SearchItem) => void;
   setMatch: (match: CriteriaMatch) => void;
   reset: () => void;
+  refinements: Record<string, ValueRefinementValue>;
+  setRefinement: (item: SearchItem, next: ValueRefinementValue) => void;
 }
 
 const CriteriaContext = createContext<CriteriaContextValue | null>(null);
@@ -54,6 +57,15 @@ export function CriteriaProvider({
   initial?: Criteria;
 }) {
   const [criteria, setCriteria] = useState<Criteria>(initial);
+  const [refinements, setRefinements] = useState<
+    Record<string, ValueRefinementValue>
+  >({});
+
+  const setRefinement = useCallback(
+    (item: SearchItem, next: ValueRefinementValue) =>
+      setRefinements((prev) => ({ ...prev, [getSearchItemKey(item)]: next })),
+    [],
+  );
 
   const include = useCallback(
     (item: SearchItem) => setCriteria(addTo("include", item)),
@@ -83,8 +95,19 @@ export function CriteriaProvider({
       remove,
       setMatch,
       reset,
+      refinements,
+      setRefinement,
     }),
-    [criteria, include, exclude, remove, setMatch, reset],
+    [
+      criteria,
+      include,
+      exclude,
+      remove,
+      setMatch,
+      reset,
+      refinements,
+      setRefinement,
+    ],
   );
 
   return (

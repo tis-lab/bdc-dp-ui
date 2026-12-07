@@ -1,7 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import CohortCriteria from "./CohortCriteria";
-import type { SearchItem } from "../../api/graphql/queries/resolveTerms";
+import CohortCriteria, { type Props } from "./CohortCriteria";
+import {
+  getSearchItemKey,
+  type SearchItem,
+} from "../../api/graphql/queries/resolveTerms";
+import {
+  DEFAULT_VALUE_REFINEMENT,
+  type ValueRefinementValue,
+} from "../Refinement/ValueRefinement";
 import type {
   Criteria,
   CriteriaKind,
@@ -40,13 +47,17 @@ const criteriaOf = (overrides: Partial<Criteria> = {}): Criteria => ({
 });
 
 /** onRemove is curried by kind; each kind gets its own spy. */
-const setup = (criteria: Criteria) => {
+const setup = (
+  criteria: Criteria,
+  props: Partial<Pick<Props, "showRefinement" | "refinements">> = {},
+) => {
   const removeFns: Record<CriteriaKind, jest.Mock> = {
     include: jest.fn(),
     exclude: jest.fn(),
   };
   const onRemove = jest.fn((kind: CriteriaKind) => removeFns[kind]);
   const onMatchChange = jest.fn();
+  const onRefinementChange = jest.fn();
   const user = userEvent.setup();
 
   render(
@@ -54,10 +65,13 @@ const setup = (criteria: Criteria) => {
       criteria={criteria}
       onRemove={onRemove}
       onMatchChange={onMatchChange}
+      refinements={{}}
+      onRefinementChange={onRefinementChange}
+      {...props}
     />,
   );
 
-  return { user, onRemove, removeFns, onMatchChange };
+  return { user, onRemove, removeFns, onMatchChange, onRefinementChange };
 };
 
 const section = (name: "Include" | "Exclude") =>
@@ -260,6 +274,91 @@ describe("CohortCriteria", () => {
       await user.click(screen.getByRole("button", { name: "All" }));
 
       expect(onMatchChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("refinement", () => {
+    const valueInputs = () =>
+      screen.queryAllByRole("spinbutton", { name: "Value" });
+
+    it("is hidden by default, as on the builder page", () => {
+      setup(criteriaOf({ include: [hypertension], exclude: [smoking] }));
+      expect(valueInputs()).toHaveLength(0);
+    });
+
+    it("shows one value input per criterion in both sections", () => {
+      setup(
+        criteriaOf({ include: [hypertension, systolicBp], exclude: [smoking] }),
+        { showRefinement: true },
+      );
+
+      expect(
+        within(section("Include")).getAllByRole("spinbutton", { name: "Value" }),
+      ).toHaveLength(2);
+      expect(
+        within(section("Exclude")).getAllByRole("spinbutton", { name: "Value" }),
+      ).toHaveLength(1);
+    });
+
+    it("starts empty when a criterion has no saved refinement", () => {
+      setup(criteriaOf({ include: [hypertension] }), { showRefinement: true });
+      expect(valueInputs()[0]).toHaveValue(null);
+    });
+
+    it("shows each criterion's own saved value", () => {
+      const saved: ValueRefinementValue = {
+        ...DEFAULT_VALUE_REFINEMENT,
+        value: 140,
+      };
+      setup(criteriaOf({ include: [hypertension, diabetes] }), {
+        showRefinement: true,
+        refinements: { [getSearchItemKey(diabetes)]: saved },
+      });
+
+      const [first, second] = valueInputs();
+      expect(first).toHaveValue(null);
+      expect(second).toHaveValue(140);
+    });
+
+    it("reports a change with the edited item and the new value", async () => {
+      const { user, onRefinementChange } = setup(
+        criteriaOf({ include: [hypertension], exclude: [smoking] }),
+        { showRefinement: true },
+      );
+
+      await user.type(
+        within(section("Exclude")).getByRole("spinbutton", { name: "Value" }),
+        "5",
+      );
+
+      expect(onRefinementChange).toHaveBeenCalledTimes(1);
+      expect(onRefinementChange).toHaveBeenCalledWith(smoking, {
+        ...DEFAULT_VALUE_REFINEMENT,
+        value: 5,
+      });
+    });
+
+    it("keeps the other fields of a saved refinement when one changes", async () => {
+      const saved: ValueRefinementValue = {
+        kind: "value",
+        op: "lte",
+        value: 3,
+        unit: "g",
+      };
+      const { user, onRefinementChange } = setup(
+        criteriaOf({ include: [hypertension] }),
+        {
+          showRefinement: true,
+          refinements: { [getSearchItemKey(hypertension)]: saved },
+        },
+      );
+
+      await user.clear(valueInputs()[0]);
+
+      expect(onRefinementChange).toHaveBeenLastCalledWith(hypertension, {
+        ...saved,
+        value: null,
+      });
     });
   });
 });

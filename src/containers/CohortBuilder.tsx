@@ -19,7 +19,7 @@ import { ArrowForward } from "@mui/icons-material";
 import { useNavigate } from "react-router";
 import CohortCriteria from "../components/CohortCriteria";
 import { useCriteria } from "../contexts/CriteriaContext";
-import CohortBreadcrumbs from "../components/CohortBreadcrumbs";
+import CohortBreadcrumbs from "../components/PageBreadcrumbs";
 
 export default function CohortBuilder() {
   const titleId = useId();

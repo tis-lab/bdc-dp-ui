@@ -24,6 +24,7 @@ export type MultiDef = {
 
 export type FilterDef = RangeDef | MultiDef;
 
+// static filter definitions, pending middleware to feed in options
 const FILTER_DEFINITIONS: FilterDef[] = [
   {
     key: "age",

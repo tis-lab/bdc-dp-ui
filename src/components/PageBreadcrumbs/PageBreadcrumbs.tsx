@@ -1,7 +1,7 @@
 import { Link, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router";
 import { NavigateNext } from "@mui/icons-material";
-import { StyledBreadcrumbs } from "./CohortBreadcrumbs.styles";
+import { StyledBreadcrumbs } from "./PageBreadcrumbs.styles";
 
 const STEPS = [
   { key: "home", label: "Cohort Builder", to: "." },
@@ -15,7 +15,7 @@ interface Props {
   current: CohortStep;
 }
 
-export default function CohortBreadcrumbs({ current }: Props) {
+export default function PageBreadcrumbs({ current }: Props) {
   const end = STEPS.findIndex((s) => s.key === current);
   const trail = STEPS.slice(0, end + 1);
 

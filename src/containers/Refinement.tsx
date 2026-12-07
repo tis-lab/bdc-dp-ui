@@ -16,15 +16,22 @@ import { useAvailableParticipants } from "../hooks/useAvailableParticipants";
 import { useCohortSummary } from "../hooks/useCohortSummary";
 import { Navigate } from "react-router";
 import PageHeader from "../components/PageHeader";
-import CohortDefinitions from "../components/CohortDefinitions";
 import { useNavigate } from "react-router";
-import CohortBreadcrumbs from "../components/CohortBreadcrumbs";
+import CohortBreadcrumbs from "../components/PageBreadcrumbs";
+import CohortCriteria from "../components/CohortCriteria";
 
 export default function Refinement() {
   const titleId = useId();
   const navigate = useNavigate();
 
-  const { criteria, hasCriteria, remove } = useCriteria();
+  const {
+    criteria,
+    hasCriteria,
+    remove,
+    setMatch,
+    refinements,
+    setRefinement,
+  } = useCriteria();
   const availableTotal = useAvailableParticipants();
   const filteredSummary = useCohortSummary(criteria);
 
@@ -44,7 +51,14 @@ export default function Refinement() {
       />
       <PageLayout>
         <PageColumn>
-          <CohortDefinitions criteria={criteria} onRemove={remove} />
+          <CohortCriteria
+            criteria={criteria}
+            onRemove={remove}
+            onMatchChange={setMatch}
+            showRefinement
+            refinements={refinements}
+            onRefinementChange={setRefinement}
+          />
           <AdditionalFilters />
         </PageColumn>
 

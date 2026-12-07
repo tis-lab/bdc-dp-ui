@@ -11,6 +11,7 @@ import {
   CriteriaSectionRoot,
   SectionHeader,
 } from "./CriteriaSection.styles";
+import { ValueRefinementValue } from "../Refinement/ValueRefinement";
 
 // ----------------------------------------------------------------------
 
@@ -21,6 +22,9 @@ export interface Props {
   onRemove: (item: SearchItem) => void;
   /** Controls for this section, shown under its header. */
   children?: ReactNode;
+  showRefinement?: boolean;
+  refinements?: Record<string, ValueRefinementValue>;
+  onRefinementChange?: (item: SearchItem, next: ValueRefinementValue) => void;
 }
 
 // ----------------------------------------------------------------------
@@ -31,6 +35,9 @@ export default function CriteriaSection({
   items,
   onRemove,
   children,
+  showRefinement = false,
+  refinements,
+  onRefinementChange,
 }: Props) {
   const titleId = useId();
   const actions = [
@@ -58,16 +65,25 @@ export default function CriteriaSection({
         </Typography>
       ) : (
         <CriteriaList>
-          {items.map((item, i) => (
-            <ConceptCard
-              key={getSearchItemKey(item)}
-              concept={item}
-              isFirst={i === 0}
-              isLast={i === items.length - 1}
-              actions={actions}
-              compact
-            />
-          ))}
+          {items.map((item, i) => {
+            const key = getSearchItemKey(item);
+            return (
+              <ConceptCard
+                key={key}
+                concept={item}
+                isFirst={i === 0}
+                isLast={i === items.length - 1}
+                actions={actions}
+                compact
+                showRefinement={showRefinement}
+                refinementValue={refinements?.[key]}
+                onRefinementChange={
+                  onRefinementChange &&
+                  ((next) => onRefinementChange(item, next))
+                }
+              />
+            );
+          })}
         </CriteriaList>
       )}
     </CriteriaSectionRoot>

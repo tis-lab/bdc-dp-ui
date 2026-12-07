@@ -51,7 +51,6 @@ const FILTER_DEFINITIONS: FilterDef[] = [
       "Middle Eastern or North African",
       "Native Hawaiian or Other Pacific Islander",
       "White",
-      "Multiple races",
     ],
   },
   {

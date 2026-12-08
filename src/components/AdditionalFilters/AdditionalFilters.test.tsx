@@ -69,16 +69,16 @@ describe("AdditionalFilters", () => {
     },
   );
 
-  it("lists all seven race options", async () => {
+  it("lists all six race options", async () => {
     const user = userEvent.setup();
     render(<AdditionalFilters />);
 
     await user.click(chip("+ Race"));
 
-    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(6);
     expect(
-      screen.getByRole("checkbox", { name: "Multiple races" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("checkbox", { name: "Multiple races" }),
+    ).not.toBeInTheDocument();
   });
 
   it("closes the panel on Cancel", async () => {

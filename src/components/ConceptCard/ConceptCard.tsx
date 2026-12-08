@@ -54,6 +54,7 @@ export interface Props {
   showRefinement?: boolean;
   refinementValue?: ValueRefinementValue;
   onRefinementChange?: (next: ValueRefinementValue) => void;
+  inset?: boolean;
 }
 
 /* Normalizes both search item types into the fields the card renders. */
@@ -99,13 +100,19 @@ export default function ConceptCard({
   showRefinement = false,
   refinementValue,
   onRefinementChange,
+  inset = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const view = toCardView(concept);
 
   return (
-    <ConceptCardRoot variant="outlined" isFirst={isFirst} isLast={isLast}>
+    <ConceptCardRoot
+      variant="outlined"
+      isFirst={isFirst}
+      isLast={isLast}
+      inset={inset}
+    >
       <ConceptCardBody compact={compact}>
         <ConceptCardLayout>
           <ConceptCardMain>

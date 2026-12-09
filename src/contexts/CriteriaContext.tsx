@@ -16,6 +16,7 @@ import type {
   CriteriaMatch,
 } from "../hooks/useCohortSummary";
 import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
+import { FilterValues } from "../components/AdditionalFilters/AdditionalFilters";
 
 const without = (items: SearchItem[], item: SearchItem) =>
   items.filter((i) => getSearchItemKey(i) !== getSearchItemKey(item));
@@ -28,6 +29,14 @@ const addTo =
     exclude: without(prev.exclude, item),
     [kind]: [...without(prev[kind], item), item],
   });
+
+const omitKey = <T,>(
+  rec: Record<string, T>,
+  key: string,
+): Record<string, T> => {
+  const { [key]: _removed, ...rest } = rec;
+  return rest;
+};
 
 export const EMPTY_CRITERIA: Criteria = {
   include: [],
@@ -45,6 +54,8 @@ interface CriteriaContextValue {
   reset: () => void;
   refinements: Record<string, ValueRefinementValue>;
   setRefinement: (item: SearchItem, next: ValueRefinementValue) => void;
+  filters: FilterValues;
+  setFilters: (next: FilterValues) => void;
 }
 
 const CriteriaContext = createContext<CriteriaContextValue | null>(null);
@@ -60,6 +71,7 @@ export function CriteriaProvider({
   const [refinements, setRefinements] = useState<
     Record<string, ValueRefinementValue>
   >({});
+  const [filters, setFilters] = useState<FilterValues>({});
 
   const setRefinement = useCallback(
     (item: SearchItem, next: ValueRefinementValue) =>
@@ -76,15 +88,21 @@ export function CriteriaProvider({
     [],
   );
   const remove = useCallback(
-    (kind: CriteriaKind) => (item: SearchItem) =>
-      setCriteria((prev) => ({ ...prev, [kind]: without(prev[kind], item) })),
+    (kind: CriteriaKind) => (item: SearchItem) => {
+      setCriteria((prev) => ({ ...prev, [kind]: without(prev[kind], item) }));
+      setRefinements((prev) => omitKey(prev, getSearchItemKey(item)));
+    },
     [],
   );
   const setMatch = useCallback(
     (match: CriteriaMatch) => setCriteria((prev) => ({ ...prev, match })),
     [],
   );
-  const reset = useCallback(() => setCriteria(EMPTY_CRITERIA), []);
+  const reset = useCallback(() => {
+    setCriteria(EMPTY_CRITERIA);
+    setRefinements({});
+    setFilters({});
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -97,6 +115,8 @@ export function CriteriaProvider({
       reset,
       refinements,
       setRefinement,
+      filters,
+      setFilters,
     }),
     [
       criteria,
@@ -107,6 +127,7 @@ export function CriteriaProvider({
       reset,
       refinements,
       setRefinement,
+      filters,
     ],
   );
 

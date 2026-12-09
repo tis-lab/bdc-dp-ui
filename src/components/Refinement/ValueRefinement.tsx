@@ -1,6 +1,6 @@
 import { MenuItem, Stack, TextField, Typography } from "@mui/material";
 
-export type ValueOp = "gte" | "lte" | "eq" | "between";
+export type ValueOp = "gte" | "lte";
 export type ValueRefinementValue = {
   kind: "value";
   op: ValueOp;

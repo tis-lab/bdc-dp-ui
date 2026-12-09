@@ -31,6 +31,8 @@ export default function Refinement() {
     setMatch,
     refinements,
     setRefinement,
+    filters,
+    setFilters,
   } = useCriteria();
   const availableTotal = useAvailableParticipants();
   const filteredSummary = useCohortSummary(criteria);
@@ -59,7 +61,7 @@ export default function Refinement() {
             refinements={refinements}
             onRefinementChange={setRefinement}
           />
-          <AdditionalFilters />
+          <AdditionalFilters value={filters} onChange={setFilters} />
         </PageColumn>
 
         <PageSide>

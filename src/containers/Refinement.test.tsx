@@ -231,6 +231,49 @@ describe("Refinement", () => {
     it.todo("sends each criterion's refinement in the summary filter");
   });
 
+  describe("additional filters", () => {
+    // The open popover hides the rest of the page from the accessibility tree.
+    const chip = (name: string) =>
+      screen.getByRole("button", { name, hidden: true });
+
+    it("applies an age filter and shows it on the chip", async () => {
+      const user = userEvent.setup();
+      renderRefinement(criteriaOf({ include: [hypertension] }));
+
+      await user.click(chip("+ Age"));
+      await user.type(screen.getByRole("spinbutton", { name: "Min" }), "40");
+      await user.type(screen.getByRole("spinbutton", { name: "Max" }), "75");
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+
+      expect(
+        await screen.findByRole("button", { name: "Age 40–75 years" }),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps applied filters when a criterion is removed", async () => {
+      const user = userEvent.setup();
+      renderRefinement(criteriaOf({ include: [hypertension, diabetes] }));
+
+      await user.click(chip("+ Sex"));
+      await user.click(screen.getByRole("checkbox", { name: "Female" }));
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+      await screen.findByRole("button", { name: "Sex Female" });
+
+      await user.click(
+        within(section("Include")).getAllByRole("button", {
+          name: "Remove",
+        })[0],
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Sex Female" }),
+      ).toBeInTheDocument();
+    });
+
+    // useCohortSummary(criteria) does not receive the filters yet.
+    it.todo("sends additional filters in the summary query");
+  });
+
   describe("cohort overview", () => {
     it("shows the summary for the current criteria", async () => {
       renderRefinement(criteriaOf({ include: [hypertension] }));

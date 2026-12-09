@@ -15,15 +15,54 @@ import {
   RangeFieldGroup,
 } from "./CohortFilterPanel.styles";
 
+type RangeOp = "between" | "gte" | "lte";
+
+export type RangeValue = {
+  op: RangeOp;
+  min: number | null;
+  max: number | null;
+};
+
 interface Props {
   def: RangeDef;
+  initial?: RangeValue;
+  canClear: boolean;
+  onApply: (v: RangeValue) => void;
+  onClear: () => void;
   onCancel: () => void;
 }
 
-export default function RangeFilterPanel({ def, onCancel }: Props) {
-  const [display, setDisplay] = useState("between");
-  const showMin = display !== "lte";
-  const showMax = display !== "gte";
+export default function RangeFilterPanel({
+  def,
+  initial,
+  canClear,
+  onApply,
+  onClear,
+  onCancel,
+}: Props) {
+  const [op, setOp] = useState(initial?.op ?? "between");
+  const [min, setMin] = useState(
+    initial?.min != null ? String(initial.min) : "",
+  );
+  const [max, setMax] = useState(
+    initial?.max != null ? String(initial.max) : "",
+  );
+
+  const needMin = op !== "lte";
+  const needMax = op !== "gte";
+  const invalid =
+    (needMin && min === "") ||
+    (needMax && max === "") ||
+    (needMin && needMax && Number(min) > Number(max));
+
+  const apply = () => {
+    if (invalid) return;
+    onApply({
+      op,
+      min: needMin ? Number(min) : null,
+      max: needMax ? Number(max) : null,
+    });
+  };
 
   const numberField = (key: "min" | "max", label: string) => (
     <TextField
@@ -32,6 +71,10 @@ export default function RangeFilterPanel({ def, onCancel }: Props) {
       size="small"
       fullWidth
       placeholder={String(key === "min" ? def.lo : def.hi)}
+      value={key === "min" ? min : max}
+      onChange={(e) =>
+        key === "min" ? setMin(e.target.value) : setMax(e.target.value)
+      }
     />
   );
 
@@ -44,8 +87,8 @@ export default function RangeFilterPanel({ def, onCancel }: Props) {
         fullWidth
         size="small"
         color="primary"
-        value={display}
-        onChange={(_, op) => op && setDisplay(op)}
+        value={op}
+        onChange={(_, operator) => operator && setOp(operator)}
         aria-label="Comparison"
       >
         <ToggleButton value="between">Between</ToggleButton>
@@ -58,24 +101,28 @@ export default function RangeFilterPanel({ def, onCancel }: Props) {
       </ToggleButtonGroup>
 
       <RangeFieldGroup>
-        {showMin && numberField("min", display === "between" ? "Min" : "Value")}
-        {showMin && showMax && (
+        {needMin && numberField("min", op === "between" ? "Min" : "Value")}
+        {needMin && needMax && (
           <Typography color="text.secondary" sx={{ pt: 1 }} aria-hidden>
             -
           </Typography>
         )}
-        {showMax && numberField("max", display === "between" ? "Max" : "Value")}
+        {needMax && numberField("max", op === "between" ? "Max" : "Value")}
       </RangeFieldGroup>
 
       <Divider />
 
       <FilterActions>
-        <Button size="small">Clear filter</Button>
+        <Button size="small" onClick={onClear} disabled={!canClear}>
+          Clear filter
+        </Button>
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="contained">Apply</Button>
+          <Button variant="contained" onClick={apply} disabled={invalid}>
+            Apply
+          </Button>
         </Stack>
       </FilterActions>
     </FilterPanel>

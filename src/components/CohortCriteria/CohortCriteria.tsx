@@ -25,6 +25,7 @@ export interface Props {
   criteria: Criteria;
   onRemove: (kind: CriteriaKind) => (item: SearchItem) => void;
   onMatchChange: (match: CriteriaMatch) => void;
+  description?: string;
   showRefinement?: boolean;
   refinements?: Record<string, ValueRefinementValue>;
   onRefinementChange?: (item: SearchItem, next: ValueRefinementValue) => void;
@@ -36,6 +37,7 @@ export default function CohortCriteria({
   criteria,
   onRemove,
   onMatchChange,
+  description = "Define who should and should not be part of this cohort.",
   showRefinement = false,
   refinements,
   onRefinementChange,
@@ -49,7 +51,7 @@ export default function CohortCriteria({
         <div>
           <PanelTitle id={titleId}>Cohort Criteria</PanelTitle>
           <Typography variant="body2" color="text.secondary">
-            Define who should and should not be part of this cohort.
+            {description}
           </Typography>
         </div>
         <Chip

@@ -1,4 +1,4 @@
-import { MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { MenuItem, TextField, Typography } from "@mui/material";
 
 export type ValueOp = "gte" | "lte" | "eq" | "between";
 export type ValueRefinementValue = {
@@ -23,75 +23,81 @@ const OPS: { value: ValueOp; label: string }[] = [
 const toNumber = (s: string): number | null =>
   s.trim() === "" ? null : Number(s);
 
-type Props = {
+// ----------------------------------------------------------------------
+
+/** Each field fills its container, e.g. a table cell. */
+interface FieldProps {
   value: ValueRefinementValue;
-  units: string[];
   onChange: (next: ValueRefinementValue) => void;
-};
+}
 
-export default function ValueRefinement({ value, units, onChange }: Props) {
-  const setValue = (patch: Partial<ValueRefinementValue>) =>
-    onChange({ ...value, ...patch });
-
+export function OperatorField({ value, onChange }: FieldProps) {
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}
+    <TextField
+      select
+      size="small"
+      fullWidth
+      value={value.op}
+      onChange={(e) => onChange({ ...value, op: e.target.value as ValueOp })}
+      slotProps={{ htmlInput: { "aria-label": "Comparison" } }}
     >
-      <TextField
-        select
-        size="small"
-        value={value.op}
-        onChange={(e) => {
-          const op = e.target.value as ValueOp;
-          setValue({ op });
-        }}
-        slotProps={{ htmlInput: { "aria-label": "Comparison" } }}
-        sx={{ minWidth: 72 }}
-      >
-        {OPS.map((o) => (
-          <MenuItem key={o.value} value={o.value}>
-            {o.label}
-          </MenuItem>
-        ))}
-      </TextField>
+      {OPS.map((o) => (
+        <MenuItem key={o.value} value={o.value}>
+          {o.label}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
+}
 
-      <TextField
-        size="small"
-        type="number"
-        placeholder="Value"
-        value={value.value ?? ""}
-        onChange={(e) => setValue({ value: toNumber(e.target.value) })}
-        slotProps={{
-          htmlInput: {
-            "aria-label": "Value",
-            step: "any",
-          },
-        }}
-        sx={{ width: 100 }}
-      />
+export function ValueField({ value, onChange }: FieldProps) {
+  return (
+    <TextField
+      size="small"
+      type="number"
+      placeholder="Enter value"
+      fullWidth
+      value={value.value ?? ""}
+      onChange={(e) => onChange({ ...value, value: toNumber(e.target.value) })}
+      slotProps={{ htmlInput: { "aria-label": "Value", step: "any" } }}
+      sx={{
+        // Spinner arrows crowd out the placeholder in narrow fields
+        "& input[type=number]": { MozAppearance: "textfield" },
+        "& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button":
+          { WebkitAppearance: "none", margin: 0 },
+      }}
+    />
+  );
+}
 
-      {units.length > 1 ? (
-        <TextField
-          select
-          size="small"
-          value={value.unit ?? ""}
-          onChange={(e) => setValue({ unit: e.target.value })}
-          slotProps={{ htmlInput: { "aria-label": "Unit" } }}
-          sx={{ minWidth: 100 }}
-        >
-          {units.map((u) => (
-            <MenuItem key={u} value={u}>
-              {u}
-            </MenuItem>
-          ))}
-        </TextField>
-      ) : units.length === 1 ? (
-        <Typography variant="body2" color="text.secondary">
-          {units[0]}
-        </Typography>
-      ) : null}
-    </Stack>
+/** A select for several units, plain text for one, nothing for none. */
+export function UnitField({
+  value,
+  onChange,
+  units,
+}: FieldProps & { units: string[] }) {
+  if (units.length === 0) return null;
+  if (units.length === 1) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        {units[0]}
+      </Typography>
+    );
+  }
+  return (
+    <TextField
+      select
+      size="small"
+      fullWidth
+      value={value.unit ?? ""}
+      onChange={(e) => onChange({ ...value, unit: e.target.value })}
+      slotProps={{ htmlInput: { "aria-label": "Unit" } }}
+    >
+      {units.map((u) => (
+        <MenuItem key={u} value={u}>
+          {u}
+        </MenuItem>
+      ))}
+    </TextField>
   );
 }

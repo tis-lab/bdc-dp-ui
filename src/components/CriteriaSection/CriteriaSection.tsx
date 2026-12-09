@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { Chip, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ConceptCard from "../ConceptCard";
+import CriteriaTable from "../CriteriaTable";
 import {
   getSearchItemKey,
   type SearchItem,
@@ -9,9 +10,12 @@ import {
 import {
   CriteriaList,
   CriteriaSectionRoot,
+  RefinementEmpty,
+  RefinementSectionHeader,
+  RefinementSectionRoot,
   SectionHeader,
 } from "./CriteriaSection.styles";
-import { ValueRefinementValue } from "../Refinement/ValueRefinement";
+import type { ValueRefinementValue } from "../Refinement/ValueRefinement";
 
 // ----------------------------------------------------------------------
 
@@ -22,6 +26,7 @@ export interface Props {
   onRemove: (item: SearchItem) => void;
   /** Controls for this section, shown under its header. */
   children?: ReactNode;
+  /** Renders the items as a table of operator, value and unit fields. */
   showRefinement?: boolean;
   refinements?: Record<string, ValueRefinementValue>;
   onRefinementChange?: (item: SearchItem, next: ValueRefinementValue) => void;
@@ -40,6 +45,40 @@ export default function CriteriaSection({
   onRefinementChange,
 }: Props) {
   const titleId = useId();
+
+  const empty = (
+    <Typography variant="body2" color="text.secondary">
+      {emptyText}
+    </Typography>
+  );
+
+  if (showRefinement && onRefinementChange) {
+    return (
+      <RefinementSectionRoot aria-labelledby={titleId}>
+        <RefinementSectionHeader>
+          <SectionHeader>
+            <Typography id={titleId} component="h3" variant="subtitle2">
+              {title}
+            </Typography>
+            <Chip label={items.length} size="small" />
+          </SectionHeader>
+          {children}
+        </RefinementSectionHeader>
+
+        {items.length === 0 ? (
+          <RefinementEmpty>{empty}</RefinementEmpty>
+        ) : (
+          <CriteriaTable
+            items={items}
+            onRemove={onRemove}
+            refinements={refinements}
+            onRefinementChange={onRefinementChange}
+          />
+        )}
+      </RefinementSectionRoot>
+    );
+  }
+
   const actions = [
     {
       label: "Remove",
@@ -60,30 +99,19 @@ export default function CriteriaSection({
       {children}
 
       {items.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
-          {emptyText}
-        </Typography>
+        empty
       ) : (
         <CriteriaList>
-          {items.map((item, i) => {
-            const key = getSearchItemKey(item);
-            return (
-              <ConceptCard
-                key={key}
-                concept={item}
-                isFirst={i === 0}
-                isLast={i === items.length - 1}
-                actions={actions}
-                compact
-                showRefinement={showRefinement}
-                refinementValue={refinements?.[key]}
-                onRefinementChange={
-                  onRefinementChange &&
-                  ((next) => onRefinementChange(item, next))
-                }
-              />
-            );
-          })}
+          {items.map((item, i) => (
+            <ConceptCard
+              key={getSearchItemKey(item)}
+              concept={item}
+              isFirst={i === 0}
+              isLast={i === items.length - 1}
+              actions={actions}
+              compact
+            />
+          ))}
         </CriteriaList>
       )}
     </CriteriaSectionRoot>

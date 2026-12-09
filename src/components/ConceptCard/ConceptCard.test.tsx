@@ -6,10 +6,6 @@ import {
 import userEvent from "@testing-library/user-event";
 import ConceptCard from "./ConceptCard";
 import type { SearchItem } from "../../api/graphql/queries/resolveTerms";
-import {
-  DEFAULT_VALUE_REFINEMENT,
-  type ValueRefinementValue,
-} from "../Refinement/ValueRefinement";
 
 // ----------------------------------------------------------------------
 
@@ -381,70 +377,6 @@ describe("ConceptCard", () => {
 
       expect(getIncludeButton()).toHaveAttribute("aria-pressed", "true");
       expect(getExcludeButton()).not.toHaveAttribute("aria-pressed", "true");
-    });
-  });
-
-  describe("refinement", () => {
-    const queryValue = () =>
-      screen.queryByRole("spinbutton", { name: "Value" });
-    const getComparison = () =>
-      screen.getByRole("combobox", { name: "Comparison" });
-
-    it("is hidden by default", () => {
-      renderCard({ onRefinementChange: jest.fn() });
-      expect(queryValue()).toBeNull();
-    });
-
-    it("is hidden without a change handler, even when requested", () => {
-      renderCard({ showRefinement: true });
-      expect(queryValue()).toBeNull();
-    });
-
-    it("starts from the default when no value is given", () => {
-      renderCard({ showRefinement: true, onRefinementChange: jest.fn() });
-
-      expect(queryValue()).toHaveValue(null);
-      expect(getComparison()).toHaveTextContent("≥");
-    });
-
-    it("shows the value it is given", () => {
-      const value: ValueRefinementValue = {
-        kind: "value",
-        op: "lte",
-        value: 140,
-        unit: "g",
-      };
-      renderCard({
-        showRefinement: true,
-        refinementValue: value,
-        onRefinementChange: jest.fn(),
-      });
-
-      expect(queryValue()).toHaveValue(140);
-      expect(getComparison()).toHaveTextContent("≤");
-    });
-
-    it("reports the full next value when the number changes", async () => {
-      const user = userEvent.setup();
-      const onRefinementChange = jest.fn();
-      renderCard({ showRefinement: true, onRefinementChange });
-
-      await user.type(queryValue()!, "7");
-
-      expect(onRefinementChange).toHaveBeenCalledTimes(1);
-      expect(onRefinementChange).toHaveBeenCalledWith({
-        ...DEFAULT_VALUE_REFINEMENT,
-        value: 7,
-      });
-    });
-
-    it("works on a compact card, as in the criteria list", () => {
-      renderCard({
-        compact: true,
-        showRefinement: true,
-        onRefinementChange: jest.fn(),
-      });
-      expect(queryValue()).toBeInTheDocument();
     });
   });
 

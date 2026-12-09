@@ -150,6 +150,25 @@ describe("CriteriaSection", () => {
       expect(valueInputs()).toHaveLength(2);
     });
 
+    it("renders the items as a table instead of cards", () => {
+      renderSection({ showRefinement: true, onRefinementChange: jest.fn() });
+
+      expect(screen.getByRole("table")).toBeInTheDocument();
+      expect(screen.getAllByRole("row")).toHaveLength(3);
+    });
+
+    it("keeps the title, count and children in the header", () => {
+      renderSection({
+        showRefinement: true,
+        onRefinementChange: jest.fn(),
+        children: <p>Match controls</p>,
+      });
+
+      const region = screen.getByRole("region", { name: "Include" });
+      expect(within(region).getByText("2")).toBeInTheDocument();
+      expect(within(region).getByText("Match controls")).toBeInTheDocument();
+    });
+
     it("shows the empty text and no inputs when there are no items", () => {
       renderSection({
         items: [],

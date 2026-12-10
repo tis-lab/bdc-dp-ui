@@ -1,7 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import ValueRefinement, {
+import {
   DEFAULT_VALUE_REFINEMENT,
+  OperatorField,
+  UnitField,
+  ValueField,
   type ValueRefinementValue,
 } from "./ValueRefinement";
 
@@ -20,7 +23,13 @@ const setup = (
 ) => {
   const onChange = jest.fn();
   const user = userEvent.setup();
-  render(<ValueRefinement value={value} units={units} onChange={onChange} />);
+  render(
+    <>
+      <OperatorField value={value} onChange={onChange} />
+      <ValueField value={value} onChange={onChange} />
+      <UnitField value={value} onChange={onChange} units={units} />
+    </>,
+  );
   return { user, onChange };
 };
 
@@ -42,14 +51,14 @@ const pick = async (
 
 // ----------------------------------------------------------------------
 
-describe("ValueRefinement", () => {
+describe("refinement fields", () => {
   describe("display", () => {
     it("shows the default as ≥, an empty value and mg", () => {
       setup();
 
       expect(comparison()).toHaveTextContent("≥");
       expect(valueInput()).toHaveValue(null);
-      expect(valueInput()).toHaveAttribute("placeholder", "Value");
+      expect(valueInput()).toHaveAttribute("placeholder", "Enter value");
       expect(unitSelect()).toHaveTextContent("mg");
     });
 

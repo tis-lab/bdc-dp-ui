@@ -57,6 +57,7 @@ export default function Refinement() {
             criteria={criteria}
             onRemove={remove}
             onMatchChange={setMatch}
+            description="Review the criteria added in the previous step and set their values."
             showRefinement
             refinements={refinements}
             onRefinementChange={setRefinement}

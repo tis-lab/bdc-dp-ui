@@ -19,11 +19,6 @@ import {
   DetailsButton,
   ExpandIcon,
 } from "./ConceptCard.styles";
-import { ValueRefinement } from "../Refinement";
-import {
-  DEFAULT_VALUE_REFINEMENT,
-  ValueRefinementValue,
-} from "../Refinement/ValueRefinement";
 
 const BDCHM_TYPE_LABELS: Record<string, string> = {
   condition: "Condition",
@@ -51,9 +46,6 @@ export interface Props {
   actions?: ConceptAction[];
   /** Name and code only, for concepts already picked. */
   compact?: boolean;
-  showRefinement?: boolean;
-  refinementValue?: ValueRefinementValue;
-  onRefinementChange?: (next: ValueRefinementValue) => void;
   inset?: boolean;
 }
 
@@ -67,7 +59,7 @@ interface CardView {
   variableNames: string[];
 }
 
-function toCardView(item: SearchItem): CardView {
+export function toCardView(item: SearchItem): CardView {
   if (item.__typename === "BdcConcept") {
     return {
       id: item.conceptType,
@@ -97,9 +89,6 @@ export default function ConceptCard({
   isLast,
   actions = [],
   compact = false,
-  showRefinement = false,
-  refinementValue,
-  onRefinementChange,
   inset = false,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -166,14 +155,6 @@ export default function ConceptCard({
                   />
                 </Collapse>
               </>
-            )}
-
-            {showRefinement && onRefinementChange && (
-              <ValueRefinement
-                value={refinementValue ?? DEFAULT_VALUE_REFINEMENT}
-                units={["mg", "g"]}
-                onChange={onRefinementChange}
-              />
             )}
           </ConceptCardMain>
 

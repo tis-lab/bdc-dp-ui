@@ -41,7 +41,7 @@ const FILTER_DEFINITIONS: FilterDef[] = [
     key: "sex",
     kind: "multi",
     label: "Sex",
-    options: ["Female", "Male"],
+    options: ["Female", "Male", "Unknown"],
   },
   {
     key: "race",

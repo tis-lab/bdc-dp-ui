@@ -6,6 +6,7 @@ import { ECHARTS_FILL, echarts } from "../../charts";
 import {
   cohortTotals,
   percentOf,
+  statusMessage,
   SUMMED_TOTALS_NOTE,
   type CategoryCount,
   type CohortTotals,
@@ -14,7 +15,7 @@ import {
 import EmptyState from "../EmptyState";
 import { SkeletonRows } from "../LoadingSkeleton";
 import { PanelSection, PanelTitle } from "../Panel/Panel.styles";
-import { BarArea } from "./Demographics.styles";
+import { BarArea, HiddenList, HiddenRow } from "./Demographics.styles";
 
 // ----------------------------------------------------------------------
 
@@ -58,8 +59,10 @@ export default function Demographics({
         <PanelTitle id={titleId}>Demographics</PanelTitle>
         {totals && !error && (
           <Typography variant="body2" color="text.secondary">
-            {totals.participants.toLocaleString()} participants ·{" "}
-            {totals.studies} studies
+            {totals.participants === null
+              ? statusMessage(totals.status)
+              : `${totals.approximate ? "~" : ""}${totals.participants.toLocaleString()} participants`}{" "}
+            · {totals.studies} studies
           </Typography>
         )}
       </div>
@@ -168,11 +171,23 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
         </BarArea>
       )}
 
-      {hidden.map((r) => (
-        <Typography key={r.label} variant="body2" color="text.secondary">
-          {r.label}
-        </Typography>
-      ))}
+      {hidden.length > 0 && (
+        <HiddenList>
+          {hidden.map((r) => (
+            <HiddenRow
+              key={r.label}
+              aria-label={`${r.label}: count not shown to protect confidentiality`}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {r.label}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" aria-hidden>
+                —
+              </Typography>
+            </HiddenRow>
+          ))}
+        </HiddenList>
+      )}
 
       {rows.length === 0 && (
         <Typography variant="body2" color="text.secondary">
@@ -180,9 +195,13 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
         </Typography>
       )}
 
+      {hidden.length > 0 && (
+        <Typography variant="caption" color="text.secondary">
+          — Count not shown to protect confidentiality.
+        </Typography>
+      )}
       <Typography variant="caption" color="text.secondary">
-        {SUMMED_TOTALS_NOTE} Categories may not total 100% when values are not
-        reported or not shown.
+        {SUMMED_TOTALS_NOTE}
       </Typography>
     </>
   );

@@ -69,7 +69,7 @@ export default function Refinement() {
           <PageOverview aria-label="Cohort overview">
             <CohortSnapshot
               filteredSummary={filteredSummary.data}
-              availableTotal={availableTotal.data ?? null}
+              availableTotal={availableTotal.data?.count ?? null}
               isLoading={availableTotal.isLoading || filteredSummary.isLoading}
               error={availableTotal.error ?? filteredSummary.error}
             />

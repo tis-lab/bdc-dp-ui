@@ -5,14 +5,12 @@ import {
   COHORT_SUMMARY_QUERY,
   type CohortSummaryData,
   type CohortSummaryVariables,
-  type SummaryFilter,
+  type SearchFilterInput,
 } from "../api/graphql/queries/cohortSummary";
 import { getQueryEndpoint } from "../api/queryEndpoint";
 import { useFetch } from "../contexts/FetchContext";
 
 export type CriteriaKind = "include" | "exclude";
-
-/** How included concepts combine: "all" is AND, "any" is OR. */
 export type CriteriaMatch = "all" | "any";
 
 export interface Criteria {
@@ -27,48 +25,46 @@ const conceptOf = (item: SearchItem) =>
 /** Groups two or more nodes; returns one node as-is, null for none. */
 const group = (
   op: "and" | "or",
-  nodes: SummaryFilter[],
-): SummaryFilter | null => {
+  nodes: SearchFilterInput[],
+): SearchFilterInput | null => {
   if (nodes.length === 0) return null;
   if (nodes.length === 1) return nodes[0];
-  return op === "and" ? { and: nodes } : { or: nodes };
+  const [first, ...rest] = nodes;
+  return op === "and" ? { and: [first, ...rest] } : { or: [first, ...rest] };
 };
 
+const condition = (
+  concept: string,
+  selection: "INCLUDE" | "EXCLUDE",
+): SearchFilterInput => ({ condition: { concept, selection } });
+
 /** Includes combined by `match`, excludes ANDed; null when empty. */
-export const summaryFilter = (
+export const searchFilter = (
   include: string[],
   exclude: string[],
   match: CriteriaMatch,
-): SummaryFilter | null => {
+): SearchFilterInput | null => {
   const included = group(
     match === "any" ? "or" : "and",
-    include.map(
-      (concept): SummaryFilter => ({
-        condition: { concept, selection: "INCLUDE" },
-      }),
-    ),
+    include.map((c) => condition(c, "INCLUDE")),
   );
   return group("and", [
     ...(included ? [included] : []),
-    ...exclude.map(
-      (concept): SummaryFilter => ({
-        condition: { concept, selection: "EXCLUDE" },
-      }),
-    ),
+    ...exclude.map((c) => condition(c, "EXCLUDE")),
   ]);
 };
 
-/** Disabled until at least one concept is included or excluded. */
+/** Demo: always the authenticated (counting) route. Disabled until a concept is chosen. */
 export const useCohortSummary = (criteria: Criteria) => {
-  const endpoint = getQueryEndpoint("open");
+  const endpoint = getQueryEndpoint("auth");
   const fetch = useFetch();
 
   const include = criteria.include.map(conceptOf).sort();
   const exclude = criteria.exclude.map(conceptOf).sort();
-  const filter = summaryFilter(include, exclude, criteria.match);
+  const filter = searchFilter(include, exclude, criteria.match);
 
   return useQuery({
-    queryKey: ["cohortSummary", filter],
+    queryKey: ["cohortSummary", endpoint, filter],
     queryFn: async ({ signal }) => {
       const data = await graphqlRequest<
         CohortSummaryData,
@@ -80,7 +76,7 @@ export const useCohortSummary = (criteria: Criteria) => {
         variables: { filter },
         signal,
       });
-      return data?.summary ?? null;
+      return data?.search ?? null;
     },
     enabled: filter !== null,
   });

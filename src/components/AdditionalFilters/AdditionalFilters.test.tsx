@@ -95,7 +95,7 @@ describe("AdditionalFilters", () => {
     });
 
     it.each([
-      ["+ Sex", "Sex", ["Female", "Male"]],
+      ["+ Sex", "Sex", ["Female", "Male", "Unknown"]],
       [
         "+ Ethnicity",
         "Ethnicity",

@@ -8,3 +8,14 @@ export const BarArea = styled("div", {
 })<{ rows: number }>(({ rows }) => ({
   height: rows * ROW_HEIGHT,
 }));
+
+export const HiddenList = styled("div")(({ theme }) => ({
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing(0.5),
+}));
+
+export const HiddenRow = styled("div")({
+  display: "flex",
+  justifyContent: "space-between",
+});

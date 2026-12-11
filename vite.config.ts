@@ -19,7 +19,7 @@ export default defineConfig(({ command, mode }) => {
         : [],
       port: 3000,
       proxy: {
-        "^/api/cb/open/query$": {
+        "^/api/cb/(open|auth)/query$": {
           target: middleware,
           changeOrigin: true,
           secure: true,

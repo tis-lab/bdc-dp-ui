@@ -27,6 +27,7 @@ export const UnitCell = styled(TableCell)({
 });
 
 export const ActionCell = styled(TableCell)(({ theme }) => ({
+  whiteSpace: "nowrap",
   width: 1,
   paddingLeft: 0,
   "& .MuiIconButton-root:hover, & .MuiIconButton-root.Mui-focusVisible": {

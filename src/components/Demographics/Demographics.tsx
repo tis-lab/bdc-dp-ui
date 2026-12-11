@@ -1,11 +1,15 @@
 import { useId, useMemo, useState } from "react";
 import { Alert, Tab, Tabs, Typography, useTheme } from "@mui/material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
-import { SummaryResponse } from "../../api/graphql/queries/cohortSummary";
+import {
+  CountStatus,
+  SummaryResponse,
+} from "../../api/graphql/queries/cohortSummary";
 import { ECHARTS_FILL, echarts } from "../../charts";
 import {
   cohortTotals,
   percentOf,
+  statusMessage,
   SUMMED_TOTALS_NOTE,
   type CategoryCount,
   type CohortTotals,
@@ -14,7 +18,7 @@ import {
 import EmptyState from "../EmptyState";
 import { SkeletonRows } from "../LoadingSkeleton";
 import { PanelSection, PanelTitle } from "../Panel/Panel.styles";
-import { BarArea } from "./Demographics.styles";
+import { BarArea, HiddenRow } from "./Demographics.styles";
 
 // ----------------------------------------------------------------------
 
@@ -39,6 +43,14 @@ type CountedRow = CategoryCount & { count: number };
 
 const isCounted = (row: CategoryCount): row is CountedRow => row.count !== null;
 
+const suppressedMark = (status: CountStatus | null) =>
+  status === "BELOW_MIN_COUNT" ? "*" : "—";
+
+const suppressedLabel = (status: CountStatus | null) =>
+  status === "BELOW_MIN_COUNT"
+    ? "below reporting threshold, possibly zero"
+    : "count withheld to protect confidentiality";
+
 // ----------------------------------------------------------------------
 
 export default function Demographics({
@@ -58,8 +70,10 @@ export default function Demographics({
         <PanelTitle id={titleId}>Demographics</PanelTitle>
         {totals && !error && (
           <Typography variant="body2" color="text.secondary">
-            {totals.participants.toLocaleString()} participants ·{" "}
-            {totals.studies} studies
+            {totals.participants === null
+              ? statusMessage(totals.status)
+              : `${totals.approximate ? "~" : ""}${totals.participants.toLocaleString()} participants`}{" "}
+            · {totals.studies} studies
           </Typography>
         )}
       </div>
@@ -169,10 +183,29 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
       )}
 
       {hidden.map((r) => (
-        <Typography key={r.label} variant="body2" color="text.secondary">
-          {r.label}
-        </Typography>
+        <HiddenRow
+          key={r.label}
+          aria-label={`${r.label}: ${suppressedLabel(r.status)}`}
+        >
+          <Typography variant="body2" color="text.secondary">
+            {r.label}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" aria-hidden>
+            {suppressedMark(r.status)}
+          </Typography>
+        </HiddenRow>
       ))}
+
+      {hidden.some((r) => r.status === "BELOW_MIN_COUNT") && (
+        <Typography variant="caption" color="text.secondary">
+          * Below reporting threshold (possibly zero).
+        </Typography>
+      )}
+      {hidden.some((r) => r.status !== "BELOW_MIN_COUNT") && (
+        <Typography variant="caption" color="text.secondary">
+          — Count withheld to protect confidentiality.
+        </Typography>
+      )}
 
       {rows.length === 0 && (
         <Typography variant="body2" color="text.secondary">
@@ -181,8 +214,7 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
       )}
 
       <Typography variant="caption" color="text.secondary">
-        {SUMMED_TOTALS_NOTE} Categories may not total 100% when values are not
-        reported or not shown.
+        {SUMMED_TOTALS_NOTE}
       </Typography>
     </>
   );

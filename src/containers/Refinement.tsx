@@ -19,6 +19,7 @@ import PageHeader from "../components/PageHeader";
 import { useNavigate } from "react-router";
 import CohortBreadcrumbs from "../components/PageBreadcrumbs";
 import CohortCriteria from "../components/CohortCriteria";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 
 export default function Refinement() {
   const titleId = useId();
@@ -35,7 +36,12 @@ export default function Refinement() {
     setFilters,
   } = useCriteria();
   const availableTotal = useAvailableParticipants();
-  const filteredSummary = useCohortSummary(criteria);
+  const debouncedRefinements = useDebouncedValue(refinements, 400);
+  const filteredSummary = useCohortSummary(
+    criteria,
+    filters,
+    debouncedRefinements,
+  );
 
   const handleVisualize = useCallback(() => {
     navigate("../visualize");
@@ -69,7 +75,7 @@ export default function Refinement() {
           <PageOverview aria-label="Cohort overview">
             <CohortSnapshot
               filteredSummary={filteredSummary.data}
-              availableTotal={availableTotal.data ?? null}
+              availableTotal={availableTotal.data?.count ?? null}
               isLoading={availableTotal.isLoading || filteredSummary.isLoading}
               error={availableTotal.error ?? filteredSummary.error}
             />

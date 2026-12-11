@@ -1,27 +1,36 @@
-import { MenuItem, TextField, Typography } from "@mui/material";
+import { MenuItem, Stack, TextField, Typography } from "@mui/material";
 
-export type ValueOp = "gte" | "lte";
+export type ValueOp = "eq" | "gt" | "gte" | "lt" | "lte" | "between";
 export type ValueRefinementValue = {
   kind: "value";
-  op: ValueOp;
+  op: ValueOp | null;
   value: number | null;
+  upperValue: number | null;
   unit: string | null;
 };
 
 export const DEFAULT_VALUE_REFINEMENT: ValueRefinementValue = {
   kind: "value",
-  op: "gte",
+  op: null,
   value: null,
-  unit: "mg",
+  upperValue: null,
+  unit: null,
 };
 
 const OPS: { value: ValueOp; label: string }[] = [
+  { value: "eq", label: "=" },
+  { value: "gt", label: ">" },
   { value: "gte", label: "≥" },
+  { value: "lt", label: "<" },
   { value: "lte", label: "≤" },
+  { value: "between", label: "between" },
 ];
 
 const toNumber = (s: string): number | null =>
   s.trim() === "" ? null : Number(s);
+
+export const hasRefinementInput = (r: ValueRefinementValue): boolean =>
+  r.op != null || r.value != null || r.upperValue != null || r.unit != null;
 
 // ----------------------------------------------------------------------
 
@@ -37,9 +46,28 @@ export function OperatorField({ value, onChange }: FieldProps) {
       select
       size="small"
       fullWidth
-      value={value.op}
-      onChange={(e) => onChange({ ...value, op: e.target.value as ValueOp })}
-      slotProps={{ htmlInput: { "aria-label": "Comparison" } }}
+      value={value.op ?? ""}
+      onChange={(e) =>
+        onChange({ ...value, op: (e.target.value || null) as ValueOp | null })
+      }
+      slotProps={{
+        htmlInput: { "aria-label": "Comparison" },
+        select: {
+          displayEmpty: true,
+          renderValue: (v) =>
+            v ? (
+              OPS.find((o) => o.value === v)?.label
+            ) : (
+              <Typography
+                component="span"
+                variant="body2"
+                color="text.disabled"
+              >
+                Select
+              </Typography>
+            ),
+        },
+      }}
     >
       {OPS.map((o) => (
         <MenuItem key={o.value} value={o.value}>
@@ -51,25 +79,55 @@ export function OperatorField({ value, onChange }: FieldProps) {
 }
 
 export function ValueField({ value, onChange }: FieldProps) {
+  const between = value.op === "between";
+  const invalidRange =
+    between &&
+    value.value != null &&
+    value.upperValue != null &&
+    value.upperValue < value.value;
+
   return (
-    <TextField
-      size="small"
-      type="number"
-      placeholder="Enter value"
-      fullWidth
-      value={value.value ?? ""}
-      onChange={(e) => onChange({ ...value, value: toNumber(e.target.value) })}
-      slotProps={{ htmlInput: { "aria-label": "Value", step: "any" } }}
-      sx={{
-        // Spinner arrows crowd out the placeholder in narrow fields
-        "& input[type=number]": { MozAppearance: "textfield" },
-        "& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button":
-          { WebkitAppearance: "none", margin: 0 },
-      }}
-    />
+    <Stack direction="row" spacing={1} alignItems="center">
+      <TextField
+        size="small"
+        type="number"
+        placeholder={between ? "Min" : "Enter value"}
+        fullWidth
+        value={value.value ?? ""}
+        onChange={(e) =>
+          onChange({ ...value, value: toNumber(e.target.value) })
+        }
+        slotProps={{
+          htmlInput: {
+            "aria-label": between ? "Minimum value" : "Value",
+            step: "any",
+          },
+        }}
+      />
+      {between && (
+        <>
+          <Typography variant="body2" color="text.secondary" aria-hidden>
+            and
+          </Typography>
+          <TextField
+            size="small"
+            type="number"
+            placeholder="Max"
+            fullWidth
+            error={invalidRange}
+            value={value.upperValue ?? ""}
+            onChange={(e) =>
+              onChange({ ...value, upperValue: toNumber(e.target.value) })
+            }
+            slotProps={{
+              htmlInput: { "aria-label": "Maximum value", step: "any" },
+            }}
+          />
+        </>
+      )}
+    </Stack>
   );
 }
-
 /** A select for several units, plain text for one, nothing for none. */
 export function UnitField({
   value,
@@ -90,8 +148,25 @@ export function UnitField({
       size="small"
       fullWidth
       value={value.unit ?? ""}
-      onChange={(e) => onChange({ ...value, unit: e.target.value })}
-      slotProps={{ htmlInput: { "aria-label": "Unit" } }}
+      onChange={(e) => onChange({ ...value, unit: e.target.value || null })}
+      slotProps={{
+        htmlInput: { "aria-label": "Unit" },
+        select: {
+          displayEmpty: true,
+          renderValue: (v) =>
+            v ? (
+              String(v)
+            ) : (
+              <Typography
+                component="span"
+                variant="body2"
+                color="text.disabled"
+              >
+                Select
+              </Typography>
+            ),
+        },
+      }}
     >
       {units.map((u) => (
         <MenuItem key={u} value={u}>

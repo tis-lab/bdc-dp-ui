@@ -4,24 +4,38 @@ import { ChevronRight } from "@mui/icons-material";
 interface ConceptCardRootProps {
   isFirst: boolean;
   isLast: boolean;
+  /** Inside a container that draws its own outer border */
+  inset: boolean;
 }
 
 export const ConceptCardRoot = styled(Card, {
   name: "CohortConceptCard",
   slot: "Root",
-  shouldForwardProp: (prop) => prop !== "isFirst" && prop !== "isLast",
-})<ConceptCardRootProps>(({ isFirst, isLast }) => ({
-  // Outer corners inherit the theme's Card radius; only flatten inner corners
-  ...(!isFirst && {
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    borderTop: "none", // adjacent cards share a single line
-  }),
-  ...(!isLast && {
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-  }),
-}));
+  shouldForwardProp: (prop) =>
+    prop !== "isFirst" && prop !== "isLast" && prop !== "inset",
+})<ConceptCardRootProps>(({ isFirst, isLast, inset }) =>
+  inset
+    ? {
+        // The container is the frame; cards only draw the line between them
+        borderRadius: 0,
+        borderLeft: "none",
+        borderRight: "none",
+        borderTop: "none",
+        ...(isLast && { borderBottom: "none" }),
+      }
+    : {
+        // Existing four-sided behaviour, unchanged
+        ...(!isFirst && {
+          borderTopLeftRadius: 0,
+          borderTopRightRadius: 0,
+          borderTop: "none",
+        }),
+        ...(!isLast && {
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
+        }),
+      },
+);
 
 export const ConceptCardBody = styled(CardContent, {
   shouldForwardProp: (prop) => prop !== "compact",

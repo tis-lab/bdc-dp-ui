@@ -17,6 +17,7 @@ import {
   MatchToggle,
   Sections,
 } from "./CohortCriteria.styles";
+import { ValueRefinementValue } from "../Refinement/ValueRefinement";
 
 // ----------------------------------------------------------------------
 
@@ -24,6 +25,10 @@ export interface Props {
   criteria: Criteria;
   onRemove: (kind: CriteriaKind) => (item: SearchItem) => void;
   onMatchChange: (match: CriteriaMatch) => void;
+  description?: string;
+  showRefinement?: boolean;
+  refinements?: Record<string, ValueRefinementValue>;
+  onRefinementChange?: (item: SearchItem, next: ValueRefinementValue) => void;
 }
 
 // ----------------------------------------------------------------------
@@ -32,6 +37,10 @@ export default function CohortCriteria({
   criteria,
   onRemove,
   onMatchChange,
+  description = "Define who should and should not be part of this cohort.",
+  showRefinement = false,
+  refinements,
+  onRefinementChange,
 }: Props) {
   const titleId = useId();
   const total = criteria.include.length + criteria.exclude.length;
@@ -42,7 +51,7 @@ export default function CohortCriteria({
         <div>
           <PanelTitle id={titleId}>Cohort Criteria</PanelTitle>
           <Typography variant="body2" color="text.secondary">
-            Define who should and should not be part of this cohort.
+            {description}
           </Typography>
         </div>
         <Chip
@@ -67,6 +76,9 @@ export default function CohortCriteria({
             emptyText="No inclusion criteria added"
             items={criteria.include}
             onRemove={onRemove("include")}
+            showRefinement={showRefinement}
+            refinements={refinements}
+            onRefinementChange={onRefinementChange}
           >
             {criteria.include.length > 1 && (
               <MatchRow>
@@ -94,6 +106,9 @@ export default function CohortCriteria({
             emptyText="No exclusion criteria added"
             items={criteria.exclude}
             onRemove={onRemove("exclude")}
+            showRefinement={showRefinement}
+            refinements={refinements}
+            onRefinementChange={onRefinementChange}
           />
         </Sections>
       )}

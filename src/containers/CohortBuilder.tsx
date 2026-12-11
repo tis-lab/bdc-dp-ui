@@ -1,96 +1,104 @@
-import { useCallback, useState } from "react";
-import { Container, Divider } from "@mui/material";
+import { useCallback, useId, useState } from "react";
+import { Button, Divider, Tab, Tabs } from "@mui/material";
 import ConceptSearch from "../components/ConceptSearch";
-import CohortCriteria from "../components/CohortCriteria";
 import CohortSnapshot from "../components/CohortSnapshot";
 import Demographics from "../components/Demographics";
-import {
-  useCohortSummary,
-  type Criteria,
-  type CriteriaKind,
-  type CriteriaMatch,
-} from "../hooks/useCohortSummary";
+import { useCohortSummary } from "../hooks/useCohortSummary";
 import { useAvailableParticipants } from "../hooks/useAvailableParticipants";
+import PageHeader from "../components/PageHeader/PageHeader";
 import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../api/graphql/queries/resolveTerms";
-import { CohortBuilderLayout, Column, Overview } from "./CohortBuilder.styles";
-
-// ----------------------------------------------------------------------
-
-const without = (items: SearchItem[], item: SearchItem) =>
-  items.filter((i) => getSearchItemKey(i) !== getSearchItemKey(item));
-
-// An item is in at most one list, at most once
-const addTo =
-  (kind: CriteriaKind, item: SearchItem) =>
-  (prev: Criteria): Criteria => ({
-    ...prev,
-    include: without(prev.include, item),
-    exclude: without(prev.exclude, item),
-    [kind]: [...without(prev[kind], item), item],
-  });
+  PageColumn,
+  PageContainer,
+  PageLayout,
+  PageOverview,
+  PageSide,
+} from "../components/PageContainer/PageContainer.styles";
+import TabPanel, { tabProps } from "../components/TabPanel/TabPanel";
+import { TabLayout } from "../components/Tab/Tab.styles";
+import { ArrowForward } from "@mui/icons-material";
+import { useNavigate } from "react-router";
+import CohortCriteria from "../components/CohortCriteria";
+import { useCriteria } from "../contexts/CriteriaContext";
+import CohortBreadcrumbs from "../components/PageBreadcrumbs";
 
 export default function CohortBuilder() {
-  const [criteria, setCriteria] = useState<Criteria>({
-    include: [],
-    exclude: [],
-    match: "all",
-  });
+  const titleId = useId();
+  const tabId = useId();
+  const navigate = useNavigate();
+  const [tab, setTab] = useState("concept");
+  const { criteria, hasCriteria, include, exclude, remove, setMatch } =
+    useCriteria();
+
   const availableTotal = useAvailableParticipants();
   const filteredSummary = useCohortSummary(criteria);
 
-  const handleInclude = useCallback(
-    (item: SearchItem) => setCriteria(addTo("include", item)),
-    [],
-  );
-  const handleExclude = useCallback(
-    (item: SearchItem) => setCriteria(addTo("exclude", item)),
-    [],
-  );
-  const remove = useCallback(
-    (kind: CriteriaKind) => (item: SearchItem) =>
-      setCriteria((prev) => ({ ...prev, [kind]: without(prev[kind], item) })),
-    [],
-  );
-  const handleMatchChange = useCallback(
-    (match: CriteriaMatch) => setCriteria((prev) => ({ ...prev, match })),
-    [],
-  );
+  const handleRefine = useCallback(() => {
+    navigate("../refine");
+  }, [navigate]);
 
   return (
-    <Container maxWidth="lg">
-      <CohortBuilderLayout>
-        <Column>
-          <ConceptSearch
-            onInclude={handleInclude}
-            onExclude={handleExclude}
-            criteria={criteria}
-            onRemove={remove}
-          />
-          <CohortCriteria
-            criteria={criteria}
-            onRemove={remove}
-            onMatchChange={handleMatchChange}
-          />
-        </Column>
+    <PageContainer>
+      <CohortBreadcrumbs current="build" />
+      <PageHeader
+        id={titleId}
+        title="Build a Cohort"
+        subtitle="Search for concepts or start from an existing cohort definition"
+      />
+      <TabLayout>
+        <Tabs
+          value={tab}
+          onChange={(_, v: string) => setTab(v)}
+          aria-labelledby={titleId}
+        >
+          <Tab label="Search Concepts" {...tabProps(tabId, "concept")} />
+        </Tabs>
+      </TabLayout>
+      <TabPanel tabId={tabId} value="concept" current={tab}>
+        <PageLayout>
+          <PageColumn>
+            <ConceptSearch
+              onInclude={include}
+              onExclude={exclude}
+              criteria={criteria}
+              onRemove={remove}
+            />
+            <CohortCriteria
+              criteria={criteria}
+              onRemove={remove}
+              onMatchChange={setMatch}
+            />
+          </PageColumn>
 
-        <Overview aria-label="Cohort overview">
-          <CohortSnapshot
-            filteredSummary={filteredSummary.data}
-            availableTotal={availableTotal.data ?? null}
-            isLoading={availableTotal.isLoading || filteredSummary.isLoading}
-            error={availableTotal.error ?? filteredSummary.error}
-          />
-          <Divider />
-          <Demographics
-            filteredSummary={filteredSummary.data}
-            isLoading={filteredSummary.isLoading}
-            error={filteredSummary.error}
-          />
-        </Overview>
-      </CohortBuilderLayout>
-    </Container>
+          <PageSide>
+            <PageOverview aria-label="Cohort overview">
+              <CohortSnapshot
+                filteredSummary={filteredSummary.data}
+                availableTotal={availableTotal.data ?? null}
+                isLoading={
+                  availableTotal.isLoading || filteredSummary.isLoading
+                }
+                error={availableTotal.error ?? filteredSummary.error}
+              />
+              <Divider />
+              <Demographics
+                filteredSummary={filteredSummary.data}
+                isLoading={filteredSummary.isLoading}
+                error={filteredSummary.error}
+              />
+            </PageOverview>
+            {hasCriteria && (
+              <Button
+                variant="contained"
+                fullWidth
+                endIcon={<ArrowForward />}
+                onClick={handleRefine}
+              >
+                Review & Refine Cohort
+              </Button>
+            )}
+          </PageSide>
+        </PageLayout>
+      </TabPanel>
+    </PageContainer>
   );
 }

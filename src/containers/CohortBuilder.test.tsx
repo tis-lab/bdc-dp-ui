@@ -9,6 +9,7 @@ import {
   createWrapper,
   OPEN_ENDPOINT as ENDPOINT,
 } from "../test/createWrapper";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 
 const AVAILABLE = "2,000";
 
@@ -115,8 +116,22 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const CurrentPath = () => (
+  <p data-testid="current-path">{useLocation().pathname}</p>
+);
+
 const renderBuilder = () => {
-  const { wrapper } = createWrapper();
+  const { wrapper: QueryWrapper } = createWrapper();
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryWrapper>
+      <MemoryRouter initialEntries={["/build"]}>
+        <Routes>
+          <Route path="/build" element={children} />
+          <Route path="/refine" element={<CurrentPath />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryWrapper>
+  );
   return render(<CohortBuilder />, { wrapper });
 };
 
@@ -200,6 +215,66 @@ describe("CohortBuilder", () => {
 
     expect(screen.getByText("No criteria added yet")).toBeInTheDocument();
     expect(querySection("Include")).toBeNull();
+  });
+
+  it("shows Review & Refine only after a concept is added", async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+
+    expect(
+      screen.queryByRole("button", { name: /Review & Refine Cohort/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "include result" }));
+
+    expect(
+      screen.getByRole("button", { name: /Review & Refine Cohort/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows Review & Refine for an exclude-only cohort", async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.click(screen.getByRole("button", { name: "exclude result" }));
+    expect(
+      screen.getByRole("button", { name: /Review & Refine Cohort/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides Review & Refine again once every criterion is removed", async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.click(screen.getByRole("button", { name: "include result" }));
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(
+      screen.queryByRole("button", { name: /Review & Refine Cohort/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("goes to the refine page from Review & Refine", async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+
+    await user.click(screen.getByRole("button", { name: "include result" }));
+    await user.click(
+      screen.getByRole("button", { name: /Review & Refine Cohort/i }),
+    );
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/refine");
+  });
+
+  it("does not show refinement inputs on the builder page", async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+
+    await user.click(screen.getByRole("button", { name: "include result" }));
+    await user.click(screen.getByRole("button", { name: "exclude result" }));
+    await user.click(
+      screen.getByRole("button", { name: "include other result" }),
+    );
+
+    expect(screen.queryByRole("spinbutton", { name: "Value" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Comparison" })).toBeNull();
   });
 
   describe("wiring to ConceptSearch", () => {

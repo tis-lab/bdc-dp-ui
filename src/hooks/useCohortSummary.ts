@@ -9,6 +9,8 @@ import {
 } from "../api/graphql/queries/cohortSummary";
 import { getQueryEndpoint } from "../api/queryEndpoint";
 import { useFetch } from "../contexts/FetchContext";
+import { filtersToSearch } from "../utils/filtersToSearch";
+import { FilterValues } from "../components/AdditionalFilters/AdditionalFilters";
 
 export type CriteriaKind = "include" | "exclude";
 export type CriteriaMatch = "all" | "any";
@@ -54,17 +56,29 @@ export const searchFilter = (
   ]);
 };
 
-/** Demo: always the authenticated (counting) route. Disabled until a concept is chosen. */
-export const useCohortSummary = (criteria: Criteria) => {
+/** CURIEs only: BdcConcept.conceptType is a class name, not an ID the API accepts. */
+const termIds = (items: SearchItem[]): string[] =>
+  items.flatMap((i) => (i.__typename === "Term" ? [i.id] : []));
+
+export const useCohortSummary = (
+  criteria: Criteria,
+  filters: FilterValues = {},
+) => {
   const endpoint = getQueryEndpoint("auth");
   const fetch = useFetch();
 
   const include = criteria.include.map(conceptOf).sort();
   const exclude = criteria.exclude.map(conceptOf).sort();
-  const filter = searchFilter(include, exclude, criteria.match);
+  const concepts = searchFilter(include, exclude, criteria.match);
+  const refinements = filtersToSearch(filters);
+  const filter =
+    concepts === null ? null : group("and", [concepts, ...refinements]);
+
+  // Selected-concept snapshot: summarize only what the user included (max 20).
+  const focus = termIds(criteria.include).sort().slice(0, 20);
 
   return useQuery({
-    queryKey: ["cohortSummary", endpoint, filter],
+    queryKey: ["cohortSummary", endpoint, filter, focus],
     queryFn: async ({ signal }) => {
       const data = await graphqlRequest<
         CohortSummaryData,
@@ -73,7 +87,7 @@ export const useCohortSummary = (criteria: Criteria) => {
         fetch,
         endpoint,
         query: COHORT_SUMMARY_QUERY,
-        variables: { filter },
+        variables: { filter, focus },
         signal,
       });
       return data?.search ?? null;

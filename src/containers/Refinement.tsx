@@ -35,7 +35,7 @@ export default function Refinement() {
     setFilters,
   } = useCriteria();
   const availableTotal = useAvailableParticipants();
-  const filteredSummary = useCohortSummary(criteria);
+  const filteredSummary = useCohortSummary(criteria, filters);
 
   const handleVisualize = useCallback(() => {
     navigate("../visualize");

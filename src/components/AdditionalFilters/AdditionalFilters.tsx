@@ -6,6 +6,12 @@ import { MultiFilterPanel, RangeFilterPanel } from "../CohortFilterPanel";
 import { RangeValue } from "../CohortFilterPanel/RangeFilterPanel";
 import { MultiValue } from "../CohortFilterPanel/MultiFilterPanel";
 import { formatChipValue } from "../../utils/formatChipValue";
+import {
+  ETHNICITY_OPTIONS,
+  labelsOf,
+  RACE_OPTIONS,
+  SEX_OPTIONS,
+} from "../../constants/demographicOptions";
 
 export type FilterKey = "age" | "sex" | "race" | "ethnicity";
 
@@ -29,40 +35,19 @@ export type FilterDef = RangeDef | MultiDef;
 
 // static filter definitions, pending middleware to feed in options
 const FILTER_DEFINITIONS: FilterDef[] = [
-  {
-    key: "age",
-    kind: "range",
-    label: "Age",
-    unit: "years",
-    lo: 0,
-    hi: 120,
-  },
-  {
-    key: "sex",
-    kind: "multi",
-    label: "Sex",
-    options: ["Female", "Male", "Unknown"],
-  },
+  { key: "age", kind: "range", label: "Age", unit: "years", lo: 0, hi: 120 },
+  { key: "sex", kind: "multi", label: "Sex", options: labelsOf(SEX_OPTIONS) },
   {
     key: "race",
     kind: "multi",
     label: "Race",
-    options: [
-      "American Indian or Alaska Native",
-      "Asian",
-      "Black or African American",
-      "Middle Eastern or North African",
-      "Native Hawaiian or Other Pacific Islander",
-      "White",
-      "More than one race",
-      "Unknown",
-    ],
+    options: labelsOf(RACE_OPTIONS),
   },
   {
     key: "ethnicity",
     kind: "multi",
     label: "Ethnicity",
-    options: ["Hispanic or Latino", "Not Hispanic or Latino"],
+    options: labelsOf(ETHNICITY_OPTIONS),
   },
 ];
 

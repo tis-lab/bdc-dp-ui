@@ -1,3 +1,4 @@
+// for retrieving data for cohort snapshot and demographic breakdown
 export const COHORT_SUMMARY_QUERY = `
   query Search($filter: SearchFilterInput, $focus: [ID!]) {
     search(filter: $filter, focus: $focus) {

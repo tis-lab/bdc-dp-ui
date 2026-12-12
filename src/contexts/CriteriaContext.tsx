@@ -6,10 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../api/graphql/queries/resolveTerms";
+import { type SearchItem } from "../api/graphql/queries/resolveTerms";
 import type {
   Criteria,
   CriteriaKind,
@@ -17,6 +14,7 @@ import type {
 } from "../hooks/useCohortSummary";
 import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
 import { FilterValues } from "../components/AdditionalFilters/AdditionalFilters";
+import { getSearchItemKey } from "../utils/getSearchItemKey";
 
 const without = (items: SearchItem[], item: SearchItem) =>
   items.filter((i) => getSearchItemKey(i) !== getSearchItemKey(item));

@@ -1,14 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { graphqlRequest } from "../api/graphql/graphqlRequest";
-import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../api/graphql/queries/resolveTerms";
+import { type SearchItem } from "../api/graphql/queries/resolveTerms";
 import {
   COHORT_SUMMARY_QUERY,
   type CohortSummaryData,
   type CohortSummaryVariables,
-  type SearchFilterInput,
 } from "../api/graphql/queries/cohortSummary";
 import { getQueryEndpoint } from "../api/queryEndpoint";
 import { useFetch } from "../contexts/FetchContext";
@@ -16,6 +12,8 @@ import { FilterValues } from "../components/AdditionalFilters/AdditionalFilters"
 import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
 import { sourceClassOf } from "../utils/findConceptType";
 import { filtersToSearch } from "../utils/filtersToSearch";
+import { SearchFilterInput } from "../api/graphql/schema";
+import { getSearchItemKey } from "../utils/getSearchItemKey";
 
 export type CriteriaKind = "include" | "exclude";
 export type CriteriaMatch = "all" | "any";

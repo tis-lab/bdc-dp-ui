@@ -9,10 +9,7 @@ import {
   Typography,
 } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../../api/graphql/queries/resolveTerms";
+import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
 import { toCardView } from "../ConceptCard/ConceptCard";
 import {
   DEFAULT_VALUE_REFINEMENT,
@@ -33,6 +30,7 @@ import {
 import { isMeasurement } from "../../utils/findConceptType";
 import { unitsFor } from "../../hooks/useCohortSummary";
 import { Clear } from "@mui/icons-material";
+import { getSearchItemKey } from "../../utils/getSearchItemKey";
 
 // Static until the middleware provides units per concept
 

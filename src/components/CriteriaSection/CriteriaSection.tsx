@@ -3,10 +3,7 @@ import { Chip, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ConceptCard from "../ConceptCard";
 import CriteriaTable from "../CriteriaTable";
-import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../../api/graphql/queries/resolveTerms";
+import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
 import {
   CriteriaList,
   CriteriaSectionRoot,
@@ -16,6 +13,7 @@ import {
   SectionHeader,
 } from "./CriteriaSection.styles";
 import type { ValueRefinementValue } from "../Refinement/ValueRefinement";
+import { getSearchItemKey } from "../../utils/getSearchItemKey";
 
 // ----------------------------------------------------------------------
 

@@ -1,9 +1,9 @@
-import type {
+import {
   CountMode,
   CountStatus,
   DemographySummary,
   SummaryResponse,
-} from "../api/graphql/queries/cohortSummary";
+} from "../api/graphql/schema";
 import { enumToLabel } from "./text";
 
 export type DemographicSlot = "sex" | "race" | "ethnicity";

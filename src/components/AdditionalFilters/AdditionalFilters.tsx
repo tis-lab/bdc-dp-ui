@@ -22,6 +22,8 @@ export type RangeDef = {
   unit: string;
   lo: number;
   hi: number;
+  minSpan?: number;
+  integer?: boolean;
 };
 
 export type MultiDef = {
@@ -35,7 +37,16 @@ export type FilterDef = RangeDef | MultiDef;
 
 // static filter definitions, pending middleware to feed in options
 const FILTER_DEFINITIONS: FilterDef[] = [
-  { key: "age", kind: "range", label: "Age", unit: "years", lo: 0, hi: 120 },
+  {
+    key: "age",
+    kind: "range",
+    label: "Age",
+    unit: "years",
+    lo: 0,
+    hi: 120,
+    minSpan: 10,
+    integer: true,
+  },
   { key: "sex", kind: "multi", label: "Sex", options: labelsOf(SEX_OPTIONS) },
   {
     key: "race",

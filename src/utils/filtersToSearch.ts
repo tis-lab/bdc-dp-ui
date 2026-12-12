@@ -1,4 +1,4 @@
-import type { SearchFilterInput } from "../api/graphql/queries/cohortSummary";
+import { SearchFilterInput } from "../api/graphql/schema";
 import {
   isMultiValue,
   isRangeValue,

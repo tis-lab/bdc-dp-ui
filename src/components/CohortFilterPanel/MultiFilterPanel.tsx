@@ -12,13 +12,8 @@ import {
   FilterPanel,
   MultiFormGroup,
 } from "./CohortFilterPanel.styles";
-import { CriteriaKind } from "../../hooks/useCohortSummary";
 import { useState } from "react";
-
-export type MultiValue = {
-  mode: CriteriaKind;
-  values: string[];
-};
+import { MultiValue } from "../../utils/filters";
 
 interface Props {
   def: MultiDef;

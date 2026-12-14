@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import MultiFilterPanel, { type MultiValue } from "./MultiFilterPanel";
-import type { MultiDef } from "../AdditionalFilters/AdditionalFilters";
+import MultiFilterPanel from "./MultiFilterPanel";
+import { MultiDef, MultiValue } from "../../utils/filters";
 
 // ----------------------------------------------------------------------
 
@@ -55,7 +55,10 @@ describe("MultiFilterPanel", () => {
     });
 
     it("checks the saved values", () => {
-      setup({ initial: { mode: "include", values: ["White"] }, canClear: true });
+      setup({
+        initial: { mode: "include", values: ["White"] },
+        canClear: true,
+      });
       expect(box("White")).toBeChecked();
       expect(box("Asian")).not.toBeChecked();
     });

@@ -7,14 +7,10 @@ import {
   type ReactNode,
 } from "react";
 import { type SearchItem } from "../api/graphql/queries/resolveTerms";
-import type {
-  Criteria,
-  CriteriaKind,
-  CriteriaMatch,
-} from "../hooks/useCohortSummary";
 import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
-import { FilterValues } from "../components/AdditionalFilters/AdditionalFilters";
-import { getSearchItemKey } from "../utils/getSearchItemKey";
+import { getSearchItemKey } from "../utils/searchItem";
+import { FilterValues } from "../utils/filters";
+import { Criteria, CriteriaKind, CriteriaMatch } from "../utils/criteria";
 
 const without = (items: SearchItem[], item: SearchItem) =>
   items.filter((i) => getSearchItemKey(i) !== getSearchItemKey(item));

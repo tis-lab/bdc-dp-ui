@@ -9,7 +9,7 @@ import { useConceptSearch } from "../../hooks/useConceptSearch";
 import { ResultList, Results } from "./ConceptSearch.styles";
 import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
 import type { Criteria, CriteriaKind } from "../../hooks/useCohortSummary";
-import { getSearchItemKey } from "../../utils/getSearchItemKey";
+import { getSearchItemKey } from "../../utils/searchItem";
 
 // ----------------------------------------------------------------------
 

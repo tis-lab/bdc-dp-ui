@@ -1,4 +1,4 @@
-import { enumToLabel } from "./text";
+import { enumToLabel, splitCamelCase } from "./text";
 
 describe("enumToLabel", () => {
   it.each([
@@ -8,4 +8,10 @@ describe("enumToLabel", () => {
   ])("%s → %s", (code, label) => {
     expect(enumToLabel(code)).toBe(label);
   });
+});
+
+it("handles long uppercase runs in linear time", () => {
+  const start = performance.now();
+  splitCamelCase("A".repeat(50_000) + "!");
+  expect(performance.now() - start).toBeLessThan(50);
 });

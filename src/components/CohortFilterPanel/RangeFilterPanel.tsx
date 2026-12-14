@@ -14,14 +14,7 @@ import {
   FilterPanel,
   RangeFieldGroup,
 } from "./CohortFilterPanel.styles";
-
-type RangeOp = "between" | "gte" | "lte";
-
-export type RangeValue = {
-  op: RangeOp;
-  min: number | null;
-  max: number | null;
-};
+import { RangeOp, RangeValue } from "../../utils/filters";
 
 interface Props {
   def: RangeDef;

@@ -1,15 +1,20 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { useAvailableParticipants } from "./useAvailableParticipants";
-import { COHORT_SUMMARY_QUERY } from "../api/graphql/queries/cohortSummary";
+import { AVAILABLE_PARTICIPANTS_QUERY } from "../api/graphql/queries/cohortSummary";
+import type { CountMode, CountStatus } from "../api/graphql/schema";
+import { getQueryEndpoint } from "../api/queryEndpoint";
 import { createWrapper } from "../test/createWrapper";
 
 let client: QueryClient;
 let wrapper: ReturnType<typeof createWrapper>["wrapper"];
 beforeEach(() => {
+  jest.restoreAllMocks();
   ({ client, wrapper } = createWrapper());
 });
 afterEach(() => client.clear());
+
+// ----------------------------------------------------------------------
 
 const mockResponse = (body: unknown) =>
   jest
@@ -18,67 +23,135 @@ const mockResponse = (body: unknown) =>
       async () => new Response(JSON.stringify(body), { status: 200 }),
     );
 
-const summaryOf = (...counts: number[]) => ({
-  data: {
-    summary: {
-      studies: counts.map((participant_count, i) => ({
-        research_study: `study_${i}`,
-        participant_count,
-      })),
-    },
-  },
-});
+/** A response shaped exactly like AVAILABLE_PARTICIPANTS_QUERY's result. */
+const totalOf = (
+  participant_count: number | null,
+  count_status: CountStatus | null = "REPORTED",
+  count_mode: CountMode | null = "EXACT",
+) => ({ data: { search: { participant_count, count_status, count_mode } } });
+
+const renderTotal = async () => {
+  const hook = renderHook(() => useAvailableParticipants(), { wrapper });
+  await waitFor(() => expect(hook.result.current.isFetched).toBe(true));
+  return hook;
+};
+
+// ----------------------------------------------------------------------
 
 describe("useAvailableParticipants", () => {
-  beforeEach(() => {
-    jest.restoreAllMocks();
+  describe("request", () => {
+    it("asks the open endpoint for the unfiltered total", async () => {
+      const fetchSpy = mockResponse(totalOf(2902));
+
+      await renderTotal();
+
+      const [url, init] = fetchSpy.mock.calls[0];
+      expect(url).toBe(getQueryEndpoint("open"));
+      expect(JSON.parse(init?.body as string)).toEqual({
+        query: AVAILABLE_PARTICIPANTS_QUERY,
+        variables: { filter: null },
+      });
+    });
+
+    it("asks only once, since the total doesn't change during a visit", async () => {
+      const fetchSpy = mockResponse(totalOf(2902));
+
+      await renderTotal();
+      await renderTotal();
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
-  it("sends the unfiltered summary and returns the sum of study counts", async () => {
-    const fetchSpy = mockResponse(summaryOf(1200, 1050));
+  describe("reported total", () => {
+    it("returns the count and its mode", async () => {
+      mockResponse(totalOf(2902));
 
-    const { result } = renderHook(() => useAvailableParticipants(), {
-      wrapper,
+      const { result } = await renderTotal();
+
+      expect(result.current.data).toEqual({ count: 2902, mode: "EXACT" });
     });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.data).toBe(2250);
-    expect(JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)).toEqual({
-      query: COHORT_SUMMARY_QUERY,
-      variables: { filter: null },
+    it("passes an obfuscated mode through", async () => {
+      mockResponse(totalOf(2900, "REPORTED", "OBFUSCATED"));
+
+      const { result } = await renderTotal();
+
+      expect(result.current.data).toEqual({
+        count: 2900,
+        mode: "OBFUSCATED",
+      });
+    });
+
+    it("returns a reported 0 as 0", async () => {
+      mockResponse(totalOf(0));
+
+      const { result } = await renderTotal();
+
+      expect(result.current.data).toEqual({ count: 0, mode: "EXACT" });
     });
   });
 
-  it("returns null, not 0, when there are no studies", async () => {
-    mockResponse(summaryOf());
+  describe("no total", () => {
+    it.each<CountStatus | null>(["WITHHELD", "BELOW_MIN_COUNT", "LISTED", null])(
+      "returns null, not a number, for status %s",
+      async (status) => {
+        // A count sent with a status other than REPORTED stays hidden.
+        mockResponse(totalOf(2902, status));
 
-    const { result } = renderHook(() => useAvailableParticipants(), {
-      wrapper,
+        const { result } = await renderTotal();
+
+        expect(result.current.isSuccess).toBe(true);
+        expect(result.current.data).toBeNull();
+      },
+    );
+
+    it("returns null when a REPORTED total has no count", async () => {
+      mockResponse(totalOf(null));
+
+      const { result } = await renderTotal();
+
+      expect(result.current.data).toBeNull();
     });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.data).toBeNull();
+    it("returns null when there is no search result", async () => {
+      mockResponse({ data: { search: null } });
+
+      const { result } = await renderTotal();
+
+      expect(result.current.isSuccess).toBe(true);
+      expect(result.current.data).toBeNull();
+    });
   });
 
-  it("returns null when the summary is missing", async () => {
-    mockResponse({ data: { summary: null } });
+  describe("errors", () => {
+    it("fails when the request fails", async () => {
+      jest
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response("", { status: 500 }));
 
-    const { result } = renderHook(() => useAvailableParticipants(), {
-      wrapper,
+      const { result } = await renderTotal();
+
+      expect(result.current.isError).toBe(true);
     });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.data).toBeNull();
-  });
+    it("fails with the API's message, such as an unpublished release", async () => {
+      mockResponse({
+        data: { search: null },
+        errors: [
+          {
+            message:
+              "No published summary exists for this release/filter; no live fallback is permitted",
+          },
+        ],
+      });
 
-  it("fails when the request fails", async () => {
-    jest
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response("", { status: 500 }));
+      const { result } = await renderTotal();
 
-    const { result } = renderHook(() => useAvailableParticipants(), {
-      wrapper,
+      expect(result.current.isError).toBe(true);
+      expect(result.current.error?.message).toBe(
+        "No published summary exists for this release/filter; no live fallback is permitted",
+      );
     });
-    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

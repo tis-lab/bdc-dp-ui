@@ -1,18 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CohortCriteria, { type Props } from "./CohortCriteria";
-import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../../api/graphql/queries/resolveTerms";
+import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
 import {
   DEFAULT_VALUE_REFINEMENT,
   type ValueRefinementValue,
 } from "../Refinement/ValueRefinement";
-import type {
-  Criteria,
-  CriteriaKind,
-} from "../../hooks/useCohortSummary";
+import { getSearchItemKey } from "../../utils/searchItem";
+import { Criteria, CriteriaKind } from "../../utils/criteria";
 
 // ----------------------------------------------------------------------
 
@@ -278,41 +273,81 @@ describe("CohortCriteria", () => {
   });
 
   describe("refinement", () => {
+    // Only measurements with known units get value inputs; see unitsFor.
+    const bmi: SearchItem = {
+      __typename: "BdcConcept",
+      conceptType: "OBA:2045455",
+      displayLabel: "Body mass index",
+      bdchmType: "observation",
+      studyCount: 4,
+      studies: [],
+    };
+    const glucose: SearchItem = {
+      __typename: "Term",
+      id: "OMOP:4156660",
+      label: "Glucose",
+      category: "biolink:ClinicalMeasurement",
+      description: null,
+      synonyms: null,
+      bdc: { studyCount: 0, studies: [], variableNames: [] },
+    };
+
     const valueInputs = () =>
       screen.queryAllByRole("spinbutton", { name: "Value" });
 
+    const refined = (
+      overrides: Partial<ValueRefinementValue>,
+    ): ValueRefinementValue => ({ ...DEFAULT_VALUE_REFINEMENT, ...overrides });
+
     it("is hidden by default, as on the builder page", () => {
-      setup(criteriaOf({ include: [hypertension], exclude: [smoking] }));
+      setup(criteriaOf({ include: [bmi], exclude: [glucose] }));
       expect(valueInputs()).toHaveLength(0);
     });
 
-    it("shows one value input per criterion in both sections", () => {
-      setup(
-        criteriaOf({ include: [hypertension, systolicBp], exclude: [smoking] }),
-        { showRefinement: true },
-      );
+    it("shows a value input for each measurement in both sections", () => {
+      setup(criteriaOf({ include: [bmi, hypertension], exclude: [glucose] }), {
+        showRefinement: true,
+      });
 
       expect(
-        within(section("Include")).getAllByRole("spinbutton", { name: "Value" }),
-      ).toHaveLength(2);
+        within(section("Include")).getAllByRole("spinbutton", {
+          name: "Value",
+        }),
+      ).toHaveLength(1);
       expect(
-        within(section("Exclude")).getAllByRole("spinbutton", { name: "Value" }),
+        within(section("Exclude")).getAllByRole("spinbutton", {
+          name: "Value",
+        }),
       ).toHaveLength(1);
     });
 
-    it("starts empty when a criterion has no saved refinement", () => {
+    it("shows a condition as present, with no value input", () => {
       setup(criteriaOf({ include: [hypertension] }), { showRefinement: true });
+
+      expect(valueInputs()).toHaveLength(0);
+      expect(
+        within(section("Include")).getByText("Present"),
+      ).toBeInTheDocument();
+    });
+
+    it("explains when a measurement has no units to filter by", () => {
+      setup(criteriaOf({ include: [systolicBp] }), { showRefinement: true });
+
+      expect(valueInputs()).toHaveLength(0);
+      expect(
+        screen.getByText("Present (value filtering not available)"),
+      ).toBeInTheDocument();
+    });
+
+    it("starts empty when a measurement has no saved refinement", () => {
+      setup(criteriaOf({ include: [bmi] }), { showRefinement: true });
       expect(valueInputs()[0]).toHaveValue(null);
     });
 
-    it("shows each criterion's own saved value", () => {
-      const saved: ValueRefinementValue = {
-        ...DEFAULT_VALUE_REFINEMENT,
-        value: 140,
-      };
-      setup(criteriaOf({ include: [hypertension, diabetes] }), {
+    it("shows each measurement's own saved value", () => {
+      setup(criteriaOf({ include: [bmi, glucose] }), {
         showRefinement: true,
-        refinements: { [getSearchItemKey(diabetes)]: saved },
+        refinements: { [getSearchItemKey(glucose)]: refined({ value: 140 }) },
       });
 
       const [first, second] = valueInputs();
@@ -322,7 +357,7 @@ describe("CohortCriteria", () => {
 
     it("reports a change with the edited item and the new value", async () => {
       const { user, onRefinementChange } = setup(
-        criteriaOf({ include: [hypertension], exclude: [smoking] }),
+        criteriaOf({ include: [bmi], exclude: [glucose] }),
         { showRefinement: true },
       );
 
@@ -332,33 +367,50 @@ describe("CohortCriteria", () => {
       );
 
       expect(onRefinementChange).toHaveBeenCalledTimes(1);
-      expect(onRefinementChange).toHaveBeenCalledWith(smoking, {
-        ...DEFAULT_VALUE_REFINEMENT,
-        value: 5,
-      });
+      expect(onRefinementChange).toHaveBeenCalledWith(
+        glucose,
+        refined({ value: 5 }),
+      );
     });
 
     it("keeps the other fields of a saved refinement when one changes", async () => {
-      const saved: ValueRefinementValue = {
-        kind: "value",
-        op: "lte",
-        value: 3,
-        unit: "g",
-      };
+      const saved = refined({ op: "lte", value: 3, unit: "kg/m2" });
       const { user, onRefinementChange } = setup(
-        criteriaOf({ include: [hypertension] }),
+        criteriaOf({ include: [bmi] }),
         {
           showRefinement: true,
-          refinements: { [getSearchItemKey(hypertension)]: saved },
+          refinements: { [getSearchItemKey(bmi)]: saved },
         },
       );
 
       await user.clear(valueInputs()[0]);
 
-      expect(onRefinementChange).toHaveBeenLastCalledWith(hypertension, {
+      expect(onRefinementChange).toHaveBeenLastCalledWith(bmi, {
         ...saved,
         value: null,
       });
+    });
+
+    it("clears every field of a measurement's refinement at once", async () => {
+      const saved = refined({ op: "between", value: 18, upperValue: 25 });
+      const { user, onRefinementChange } = setup(
+        criteriaOf({ include: [bmi] }),
+        {
+          showRefinement: true,
+          refinements: { [getSearchItemKey(bmi)]: saved },
+        },
+      );
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Clear values for Body mass index",
+        }),
+      );
+
+      expect(onRefinementChange).toHaveBeenCalledWith(
+        bmi,
+        DEFAULT_VALUE_REFINEMENT,
+      );
     });
   });
 });

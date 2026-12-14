@@ -5,6 +5,7 @@ import {
   OperatorField,
   UnitField,
   ValueField,
+  hasRefinementInput,
   type ValueRefinementValue,
 } from "./ValueRefinement";
 
@@ -14,7 +15,16 @@ const saved: ValueRefinementValue = {
   kind: "value",
   op: "lte",
   value: 140,
+  upperValue: null,
   unit: "g",
+};
+
+const between: ValueRefinementValue = {
+  kind: "value",
+  op: "between",
+  value: 100,
+  upperValue: 140,
+  unit: "mg",
 };
 
 const setup = (
@@ -35,6 +45,10 @@ const setup = (
 
 const comparison = () => screen.getByRole("combobox", { name: "Comparison" });
 const valueInput = () => screen.getByRole("spinbutton", { name: "Value" });
+const minInput = () =>
+  screen.getByRole("spinbutton", { name: "Minimum value" });
+const maxInput = () =>
+  screen.queryByRole("spinbutton", { name: "Maximum value" });
 const unitSelect = () => screen.queryByRole("combobox", { name: "Unit" });
 
 /** Opens a MUI select and picks an option from its listbox. */
@@ -51,15 +65,33 @@ const pick = async (
 
 // ----------------------------------------------------------------------
 
+describe("hasRefinementInput", () => {
+  it("is false for the default, empty refinement", () => {
+    expect(hasRefinementInput(DEFAULT_VALUE_REFINEMENT)).toBe(false);
+  });
+
+  it.each([
+    ["a comparison", { op: "gte" }],
+    ["a value", { value: 5 }],
+    ["a value of 0", { value: 0 }],
+    ["an upper value", { upperValue: 10 }],
+    ["a unit", { unit: "mg" }],
+  ] as const)("is true once %s is set", (_, change) => {
+    expect(
+      hasRefinementInput({ ...DEFAULT_VALUE_REFINEMENT, ...change }),
+    ).toBe(true);
+  });
+});
+
 describe("refinement fields", () => {
   describe("display", () => {
-    it("shows the default as ≥, an empty value and mg", () => {
+    it("starts with no comparison, an empty value and no unit chosen", () => {
       setup();
 
-      expect(comparison()).toHaveTextContent("≥");
+      expect(comparison()).toHaveTextContent("Select");
       expect(valueInput()).toHaveValue(null);
       expect(valueInput()).toHaveAttribute("placeholder", "Enter value");
-      expect(unitSelect()).toHaveTextContent("mg");
+      expect(unitSelect()).toHaveTextContent("Select");
     });
 
     it("shows a saved value", () => {
@@ -75,7 +107,7 @@ describe("refinement fields", () => {
       expect(valueInput()).toHaveValue(0);
     });
 
-    it("offers only ≥ and ≤ as comparisons", async () => {
+    it("offers every comparison, in order", async () => {
       const { user } = setup();
 
       await user.click(comparison());
@@ -83,12 +115,59 @@ describe("refinement fields", () => {
       const options = within(screen.getByRole("listbox"))
         .getAllByRole("option")
         .map((o) => o.textContent);
-      expect(options).toEqual(["≥", "≤"]);
+      expect(options).toEqual(["=", ">", "≥", "<", "≤", "between"]);
     });
 
     it("allows decimal values", () => {
       setup();
       expect(valueInput()).toHaveAttribute("step", "any");
+    });
+  });
+
+  describe("between", () => {
+    it("shows a single value input for other comparisons", () => {
+      setup(saved);
+      expect(maxInput()).toBeNull();
+    });
+
+    it("shows min and max inputs", () => {
+      setup(between);
+
+      expect(minInput()).toHaveValue(100);
+      expect(minInput()).toHaveAttribute("placeholder", "Min");
+      expect(maxInput()).toHaveValue(140);
+      expect(maxInput()).toHaveAttribute("placeholder", "Max");
+    });
+
+    it("flags a max below the min", () => {
+      setup({ ...between, value: 140, upperValue: 100 });
+      expect(maxInput()).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("accepts a max equal to the min", () => {
+      setup({ ...between, value: 120, upperValue: 120 });
+      expect(maxInput()).toHaveAttribute("aria-invalid", "false");
+    });
+
+    it("does not flag the range while one end is empty", () => {
+      setup({ ...between, upperValue: null });
+      expect(maxInput()).toHaveAttribute("aria-invalid", "false");
+    });
+
+    it("reports a typed max, keeping the other fields", async () => {
+      const { user, onChange } = setup({ ...between, upperValue: null });
+
+      await user.type(maxInput()!, "9");
+
+      expect(onChange).toHaveBeenCalledWith({ ...between, upperValue: 9 });
+    });
+
+    it("reports null, not 0, when the max is cleared", async () => {
+      const { user, onChange } = setup(between);
+
+      await user.clear(maxInput()!);
+
+      expect(onChange).toHaveBeenCalledWith({ ...between, upperValue: null });
     });
   });
 
@@ -111,8 +190,8 @@ describe("refinement fields", () => {
       expect(screen.getByText("mmHg")).toBeInTheDocument();
     });
 
-    // Bug: the stored unit stays at the default ("mg") while the card
-    // shows "mmHg". Remove .failing once the component syncs the unit.
+    // Bug: with one unit the stored unit stays null while the row shows
+    // "mmHg". Remove .failing once the component reports the only unit.
     it.failing("reports the only unit when there is just one", async () => {
       const { user, onChange } = setup(DEFAULT_VALUE_REFINEMENT, ["mmHg"]);
 
@@ -182,6 +261,14 @@ describe("refinement fields", () => {
 
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith({ ...saved, op: "gte" });
+    });
+
+    it("reports between as a comparison, keeping the value", async () => {
+      const { user, onChange } = setup(saved);
+
+      await pick(user, comparison(), "between");
+
+      expect(onChange).toHaveBeenCalledWith({ ...saved, op: "between" });
     });
 
     it("reports a new unit, keeping the other fields", async () => {

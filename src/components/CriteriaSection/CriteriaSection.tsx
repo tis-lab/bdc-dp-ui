@@ -13,7 +13,7 @@ import {
   SectionHeader,
 } from "./CriteriaSection.styles";
 import type { ValueRefinementValue } from "../Refinement/ValueRefinement";
-import { getSearchItemKey } from "../../utils/getSearchItemKey";
+import { getSearchItemKey } from "../../utils/searchItem";
 
 // ----------------------------------------------------------------------
 

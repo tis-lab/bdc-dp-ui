@@ -1,18 +1,21 @@
-import { SearchFilterInput } from "../api/graphql/schema";
-import {
-  isMultiValue,
-  isRangeValue,
-  type FilterValues,
-} from "../components/AdditionalFilters/AdditionalFilters";
-import type { RangeValue } from "../components/CohortFilterPanel/RangeFilterPanel";
+import { type SearchFilterInput } from "../api/graphql/schema";
 import {
   ETHNICITY_OPTIONS,
   RACE_OPTIONS,
   SEX_OPTIONS,
 } from "../constants/demographicOptions";
+import {
+  type FilterValues,
+  type RangeValue,
+  isMultiValue,
+  isRangeValue,
+} from "./filters";
 
+// API takes age in days
 const DAYS_PER_YEAR = 365;
 
+// turns the age range from the UI into API filter format
+// { age: { gteDays, ltDays } }
 const ageNode = (v: RangeValue): SearchFilterInput | null => {
   const gte = v.op !== "lte" && v.min != null ? v.min * DAYS_PER_YEAR : null;
   const lt =
@@ -23,12 +26,13 @@ const ageNode = (v: RangeValue): SearchFilterInput | null => {
   return null;
 };
 
+// converts the labels the user picked into API enum values using a lookup table
 const mapValues = <T extends string>(
   labels: string[],
   table: Record<string, T>,
 ): T[] => labels.map((l) => table[l]).filter((x): x is T => x !== undefined);
 
-/** One node per applied filter; "exclude" mode wraps it in `not`. */
+// takes all the filter values from the UI and returns a list of filters that the API can accept as input
 export const filtersToSearch = (filters: FilterValues): SearchFilterInput[] => {
   const nodes: SearchFilterInput[] = [];
 

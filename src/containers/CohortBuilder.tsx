@@ -73,7 +73,7 @@ export default function CohortBuilder() {
             <PageOverview aria-label="Cohort overview">
               <CohortSnapshot
                 filteredSummary={filteredSummary.data}
-                availableTotal={availableTotal.data?.count ?? null}
+                availableTotal={availableTotal.data ?? null}
                 isLoading={
                   availableTotal.isLoading || filteredSummary.isLoading
                 }

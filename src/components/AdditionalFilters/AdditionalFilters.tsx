@@ -3,8 +3,6 @@ import CohortFilterChip from "../CohortFilterChip";
 import { MouseEvent, useState } from "react";
 import { filterPopoverPaperSx } from "./AdditionalFilters.styles";
 import { MultiFilterPanel, RangeFilterPanel } from "../CohortFilterPanel";
-import { RangeValue } from "../CohortFilterPanel/RangeFilterPanel";
-import { MultiValue } from "../CohortFilterPanel/MultiFilterPanel";
 import { formatChipValue } from "../../utils/formatChipValue";
 import {
   ETHNICITY_OPTIONS,
@@ -12,28 +10,14 @@ import {
   RACE_OPTIONS,
   SEX_OPTIONS,
 } from "../../constants/demographicOptions";
-
-export type FilterKey = "age" | "sex" | "race" | "ethnicity";
-
-export type RangeDef = {
-  key: FilterKey;
-  kind: "range";
-  label: string;
-  unit: string;
-  lo: number;
-  hi: number;
-  minSpan?: number;
-  integer?: boolean;
-};
-
-export type MultiDef = {
-  key: FilterKey;
-  kind: "multi";
-  label: string;
-  options: string[];
-};
-
-export type FilterDef = RangeDef | MultiDef;
+import {
+  type FilterDef,
+  type FilterKey,
+  type FilterValue,
+  type FilterValues,
+  isMultiValue,
+  isRangeValue,
+} from "../../utils/filters";
 
 // static filter definitions, pending middleware to feed in options
 const FILTER_DEFINITIONS: FilterDef[] = [
@@ -61,13 +45,6 @@ const FILTER_DEFINITIONS: FilterDef[] = [
     options: labelsOf(ETHNICITY_OPTIONS),
   },
 ];
-
-export type FilterValue = RangeValue | MultiValue;
-
-export type FilterValues = Partial<Record<FilterKey, FilterValue>>;
-
-export const isRangeValue = (v: FilterValue): v is RangeValue => "op" in v;
-export const isMultiValue = (v: FilterValue): v is MultiValue => "mode" in v;
 
 type Props = {
   value: FilterValues;

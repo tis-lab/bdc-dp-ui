@@ -2,43 +2,26 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CohortBuilder from "./CohortBuilder";
 import type { SearchItem } from "../api/graphql/queries/resolveTerms";
-import { t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
-import type { SummaryResponse } from "../api/graphql/queries/cohortSummary";
-import type { Criteria, CriteriaKind } from "../hooks/useCohortSummary";
 import {
-  createWrapper,
-  OPEN_ENDPOINT as ENDPOINT,
-} from "../test/createWrapper";
+  AVAILABLE_PARTICIPANTS_QUERY,
+  COHORT_SUMMARY_QUERY,
+} from "../api/graphql/queries/cohortSummary";
+import type { Criteria, CriteriaKind } from "../utils/criteria";
+import { createWrapper } from "../test/createWrapper";
+import {
+  AUTH_ENDPOINT,
+  AVAILABLE_COUNT,
+  OPEN_ENDPOINT,
+  failCohortApi,
+  mockCohortApi,
+  sentRequests,
+  summaryRequests,
+} from "../test/mockCohortApi";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 
-const AVAILABLE = "2,000";
-
-const studiesOf = (...counts: number[]): SummaryResponse => ({
-  release: "example-release",
-  min_count: 10,
-  filter: [],
-  focus: [],
-  terms: {},
-  studies: counts.map((participant_count, i) => ({
-    research_study: `study_${i}`,
-    name: null,
-    participant_count,
-  })),
-  summary: { demographics: [] },
-});
-
-/**
- * A fixed cohort per filter shape: none (page load), AND, OR, or a single
- * condition. The page load total (1,200 + 800) is AVAILABLE.
- */
-const summaryFor = (filter: Record<string, unknown> | null) =>
-  filter === null
-    ? studiesOf(1200, 800)
-    : "and" in filter
-      ? studiesOf(250, 200)
-      : "or" in filter
-        ? studiesOf(600, 600)
-        : t2dSummary;
+/** Formats a number the way the page does, whatever the test locale. */
+const n = (value: number) => value.toLocaleString();
+const AVAILABLE = n(AVAILABLE_COUNT);
 
 const mockHypertension: SearchItem = {
   __typename: "Term",
@@ -97,20 +80,8 @@ jest.mock("../components/ConceptSearch", () => ({
 }));
 
 beforeEach(() => {
-  jest.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
-    const { variables } = JSON.parse(init?.body as string);
-    const data = { summary: summaryFor(variables.filter) };
-    return new Response(JSON.stringify({ data }), { status: 200 });
-  });
+  mockCohortApi();
 });
-
-const sentBodies = () =>
-  jest
-    .mocked(globalThis.fetch)
-    .mock.calls.map(([, init]) => JSON.parse(init?.body as string));
-
-const sentUrls = () =>
-  jest.mocked(globalThis.fetch).mock.calls.map(([url]) => url);
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -310,23 +281,24 @@ describe("CohortBuilder", () => {
   });
 
   describe("cohort overview", () => {
-    it("asks only for the unfiltered summary on page load, and shows its total", async () => {
+    it("asks only for the available total on page load, and shows it", async () => {
       renderBuilder();
 
       expect(await screen.findByText(AVAILABLE)).toBeInTheDocument();
       expect(
         screen.getByText("Include a concept to see its demographic breakdown."),
       ).toBeInTheDocument();
-      expect(sentBodies()).toHaveLength(1);
-      expect(sentBodies()[0].query).toContain("summary");
-      expect(sentBodies()[0].variables).toEqual({ filter: null });
-      expect(sentUrls()).toEqual([ENDPOINT]);
+      expect(sentRequests()).toEqual([
+        {
+          url: OPEN_ENDPOINT,
+          query: AVAILABLE_PARTICIPANTS_QUERY,
+          variables: { filter: null },
+        },
+      ]);
     });
 
     it("shows an error instead of the counts when the page load request fails", async () => {
-      jest
-        .mocked(globalThis.fetch)
-        .mockImplementation(async () => new Response("", { status: 500 }));
+      failCohortApi();
       renderBuilder();
 
       expect(
@@ -334,42 +306,48 @@ describe("CohortBuilder", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows the API's summary once a concept is included", async () => {
+    it("shows the cohort's summary once a concept is included", async () => {
       const user = userEvent.setup();
       renderBuilder();
 
       await user.click(screen.getByRole("button", { name: "include result" }));
 
-      // Sum of study counts: 480 + 460
-      expect(await screen.findByText("940")).toBeInTheDocument();
+      expect(await screen.findByText(n(940))).toBeInTheDocument();
       expect(screen.getByText(`of ${AVAILABLE} available`)).toBeInTheDocument();
       expect(
-        screen.getByText("940 participants · 2 studies"),
+        screen.getByText(`${n(940)} participants · 2 studies`),
       ).toBeInTheDocument();
-      expect(sentBodies().at(-1).variables).toEqual({
-        filter: { condition: { concept: "HP:0000822", selection: "INCLUDE" } },
+      expect(summaryRequests().at(-1)).toEqual({
+        url: AUTH_ENDPOINT,
+        query: COHORT_SUMMARY_QUERY,
+        variables: {
+          filter: {
+            condition: { concept: "HP:0000822", selection: "INCLUDE" },
+          },
+          focus: ["HP:0000822"],
+        },
       });
-      expect(new Set(sentUrls())).toEqual(new Set([ENDPOINT]));
     });
 
-    it("sends an exclude as an EXCLUDE condition", async () => {
+    it("sends an exclude as an EXCLUDE condition, with nothing to focus on", async () => {
       const user = userEvent.setup();
       renderBuilder();
 
       await user.click(screen.getByRole("button", { name: "exclude result" }));
 
-      expect(await screen.findByText("940")).toBeInTheDocument();
-      expect(sentBodies().at(-1).variables).toEqual({
+      expect(await screen.findByText(n(940))).toBeInTheDocument();
+      expect(summaryRequests().at(-1)?.variables).toEqual({
         filter: { condition: { concept: "HP:0000822", selection: "EXCLUDE" } },
+        focus: [],
       });
     });
 
-    it("offers AND/OR once two concepts are included, and the count follows it", async () => {
+    it("offers all/any once two concepts are included, and the count follows it", async () => {
       const user = userEvent.setup();
       renderBuilder();
 
       await user.click(screen.getByRole("button", { name: "include result" }));
-      await screen.findByText("940");
+      await screen.findByText(n(940));
       expect(
         screen.queryByRole("group", { name: "Inclusion logic" }),
       ).toBeNull();
@@ -381,12 +359,12 @@ describe("CohortBuilder", () => {
       expect(
         within(match).getByRole("button", { name: "All" }),
       ).toHaveAttribute("aria-pressed", "true");
-      expect(await screen.findByText("450")).toBeInTheDocument();
-      expect(sentBodies().at(-1).variables.filter).toHaveProperty("and");
+      expect(await screen.findByText(n(450))).toBeInTheDocument();
+      expect(summaryRequests().at(-1)?.variables.filter).toHaveProperty("and");
 
       await user.click(within(match).getByRole("button", { name: "Any" }));
-      expect(await screen.findByText("1,200")).toBeInTheDocument();
-      expect(sentBodies().at(-1).variables.filter).toHaveProperty("or");
+      expect(await screen.findByText(n(1200))).toBeInTheDocument();
+      expect(summaryRequests().at(-1)?.variables.filter).toHaveProperty("or");
     });
 
     it("goes back to everyone available once every criterion is removed", async () => {
@@ -394,7 +372,7 @@ describe("CohortBuilder", () => {
       renderBuilder();
 
       await user.click(screen.getByRole("button", { name: "include result" }));
-      await screen.findByText("940");
+      await screen.findByText(n(940));
       await user.click(screen.getByRole("button", { name: "Remove" }));
 
       expect(await screen.findByText(AVAILABLE)).toBeInTheDocument();

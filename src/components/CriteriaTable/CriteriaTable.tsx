@@ -27,10 +27,9 @@ import {
   UnitCell,
   ValueCell,
 } from "./CriteriaTable.styles";
-import { isMeasurement } from "../../utils/findConceptType";
-import { unitsFor } from "../../hooks/useCohortSummary";
 import { Clear } from "@mui/icons-material";
-import { getSearchItemKey } from "../../utils/getSearchItemKey";
+import { getSearchItemKey, isMeasurement } from "../../utils/searchItem";
+import { unitsFor } from "../../utils/criteriaToSearch";
 
 // Static until the middleware provides units per concept
 

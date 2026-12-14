@@ -5,11 +5,7 @@ import CriteriaSection from "../CriteriaSection";
 import EmptyState from "../EmptyState";
 import { PanelTitle } from "../Panel/Panel.styles";
 import type { SearchItem } from "../../api/graphql/queries/resolveTerms";
-import type {
-  Criteria,
-  CriteriaKind,
-  CriteriaMatch,
-} from "../../hooks/useCohortSummary";
+
 import {
   CriteriaPanel,
   Header,
@@ -18,6 +14,7 @@ import {
   Sections,
 } from "./CohortCriteria.styles";
 import { ValueRefinementValue } from "../Refinement/ValueRefinement";
+import { Criteria, CriteriaKind, CriteriaMatch } from "../../utils/criteria";
 
 // ----------------------------------------------------------------------
 

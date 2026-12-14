@@ -1,14 +1,12 @@
-import {
-  CountMode,
-  CountStatus,
-  DemographySummary,
-  SummaryResponse,
-} from "../api/graphql/schema";
+import { type CountMode, type CountStatus } from "../api/graphql/schema";
+import type {
+  CohortSummaryResult,
+  DemographyValue,
+} from "../api/graphql/queries/cohortSummary";
 import { enumToLabel } from "./text";
 
-export type DemographicSlot = "sex" | "race" | "ethnicity";
-
-const SLOTS: DemographicSlot[] = ["sex", "race", "ethnicity"];
+const SLOTS = ["sex", "race", "ethnicity"] as const;
+export type DemographicSlot = (typeof SLOTS)[number];
 
 export interface CategoryCount {
   label: string;
@@ -22,46 +20,58 @@ export interface CohortTotals {
   status: CountStatus | null;
   approximate: boolean;
   studies: number;
-  suppressedStudies: number;
   demographics: Record<DemographicSlot, CategoryCount[]>;
 }
 
-/**
- * Footnote wherever these totals are shown. Name kept for existing imports;
- * the counts are no longer summed.
- */
-export const SUMMED_TOTALS_NOTE =
+export interface StatusText {
+  mark: string;
+  message: string;
+}
+
+// the footnote under the counts in both panels
+export const COUNTS_PRIVACY_NOTE =
   "Counts are estimates based on synthetic data and are adjusted to protect privacy, so categories may not add up to the total.";
 
-/** Whole-number percentage; 0 for an empty or unknown total rather than NaN. */
+// How each unreported count is shown, per the middleware's rendering rules.
+const STATUS_TEXT: Record<Exclude<CountStatus, "REPORTED">, StatusText> = {
+  BELOW_MIN_COUNT: {
+    mark: "*",
+    message: "Below reporting threshold (possibly zero)",
+  },
+  WITHHELD: {
+    mark: "—",
+    message: "Count withheld to protect confidentiality",
+  },
+  LISTED: { mark: "†", message: "Included; count not reported" },
+};
+
+const UNKNOWN_STATUS: StatusText = { mark: "?", message: "Not available" };
+
+// returns the mark and message for an unreported count
+export const statusText = (status: CountStatus | null): StatusText =>
+  status && status !== "REPORTED" ? STATUS_TEXT[status] : UNKNOWN_STATUS;
+
+// "~1,234" for an obfuscated count, "1,234" for an exact one.
+export const formatCount = (count: number, approximate: boolean): string =>
+  `${approximate ? "~" : ""}${count.toLocaleString()}`;
+
+// Whole-number percentage; 0 for an empty or unknown total rather than NaN.
 export const percentOf = (count: number, total: number | null): number =>
   total && total > 0 ? Math.round((count / total) * 100) : 0;
 
-/** Text for a count that isn't REPORTED, per the middleware's rendering rules. */
-export const statusMessage = (status: CountStatus | null): string => {
-  switch (status) {
-    case "WITHHELD":
-      return "Count withheld to protect confidentiality.";
-    case "BELOW_MIN_COUNT":
-      return "Below reporting threshold (possibly zero).";
-    case "LISTED":
-      return "Included; count not reported.";
-    default:
-      return "Not available.";
-  }
-};
-
-const isApproximate = (mode: CountMode | null): boolean =>
+// returns true when count_mode is "OBFUSCATED"
+export const isApproximate = (mode: CountMode | null): boolean =>
   mode === "OBFUSCATED";
 
-/** The node's own count, only when it is REPORTED. Never derived or summed. */
+// returns the node's participant_count when its status is "REPORTED"
 const reportedCount = (node: {
   count_status: CountStatus | null;
   participant_count: number | null;
 }): number | null =>
   node.count_status === "REPORTED" ? node.participant_count : null;
 
-const valueLabel = (v: DemographySummary): string => {
+// returns a readable text for a
+const valueLabel = (v: DemographyValue): string => {
   const codes = v.sex ? [v.sex] : v.ethnicity ? [v.ethnicity] : (v.race ?? []);
   return codes.map(enumToLabel).join(", ") || v.id;
 };
@@ -71,7 +81,7 @@ const valueLabel = (v: DemographySummary): string => {
  * rows in response order. Each count is the value's own released figure.
  */
 const breakdown = (
-  summary: SummaryResponse,
+  summary: CohortSummaryResult,
   slot: DemographicSlot,
 ): CategoryCount[] => {
   const group = summary.summary.demographics?.find(
@@ -96,12 +106,11 @@ const breakdown = (
 };
 
 /** Totals for display. Uses released counts as-is; nothing is summed or subtracted. */
-export const cohortTotals = (summary: SummaryResponse): CohortTotals => ({
+export const cohortTotals = (summary: CohortSummaryResult): CohortTotals => ({
   participants: reportedCount(summary),
   status: summary.count_status,
   approximate: isApproximate(summary.count_mode),
   studies: summary.studies.length,
-  suppressedStudies: summary.suppressed_study_count ?? 0,
   demographics: Object.fromEntries(
     SLOTS.map((slot) => [slot, breakdown(summary, slot)]),
   ) as Record<DemographicSlot, CategoryCount[]>,

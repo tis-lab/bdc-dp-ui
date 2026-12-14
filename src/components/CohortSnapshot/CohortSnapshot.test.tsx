@@ -1,21 +1,47 @@
 import { render, screen } from "@testing-library/react";
-import CohortSnapshot from "./CohortSnapshot";
-import { SUMMED_TOTALS_NOTE } from "../../utils/summary";
-import { t2dSummary } from "../../mocks/SYNTHETIC.cohortSummary";
+import CohortSnapshot, { type Props } from "./CohortSnapshot";
+import type { CohortSummaryResult } from "../../api/graphql/queries/cohortSummary";
+import { COUNTS_PRIVACY_NOTE } from "../../utils/summary";
 
-// jest.config.js maps echarts-for-react to src/test/echartsStub.tsx,
-// which lists each slice as "name: value"
+// jest.config.js maps echarts-for-react to src/test/EchartsStub.tsx,
+// which lists each slice as "name: value".
 
-const AVAILABLE = 5000;
+// ----------------------------------------------------------------------
+
+/** Formats a number the way the component does, whatever the test locale. */
+const n = (value: number) => value.toLocaleString();
+
+const AVAILABLE: NonNullable<Props["availableTotal"]> = {
+  count: 5000,
+  mode: "EXACT",
+};
+
+/** A response shaped exactly like COHORT_SUMMARY_QUERY's result. */
+const summaryOf = (
+  overrides: Partial<CohortSummaryResult> = {},
+): CohortSummaryResult => ({
+  release: "example-release",
+  min_count: 10,
+  suppressed_study_count: 0,
+  participant_count: 940,
+  count_mode: "EXACT",
+  count_status: "REPORTED",
+  studies: [
+    { research_study: "palette:study_one" },
+    { research_study: "palette:study_two" },
+  ],
+  summary: { demographics: [] },
+  ...overrides,
+});
+
+const setup = (props: Partial<Props> = {}) =>
+  render(<CohortSnapshot availableTotal={AVAILABLE} {...props} />);
+
+// ----------------------------------------------------------------------
 
 describe("CohortSnapshot", () => {
   it("is a labelled panel with its subtitle", () => {
-    render(
-      <CohortSnapshot
-        filteredSummary={t2dSummary}
-        availableTotal={AVAILABLE}
-      />,
-    );
+    setup({ filteredSummary: summaryOf() });
 
     expect(
       screen.getByRole("region", { name: "Cohort Snapshot" }),
@@ -23,171 +49,198 @@ describe("CohortSnapshot", () => {
     expect(screen.getByText("Based on current cohort")).toBeInTheDocument();
   });
 
-  it("shows everyone available, with a full ring, before there is a summary", () => {
-    render(<CohortSnapshot availableTotal={AVAILABLE} />);
+  describe("before there is a summary", () => {
+    it("shows everyone available, with a full ring", () => {
+      setup();
 
-    expect(screen.getByText("5,000")).toBeInTheDocument();
-    expect(screen.getByText("In cohort: 5000")).toBeInTheDocument();
-    expect(screen.getByText("Not in cohort: 0")).toBeInTheDocument();
-    expect(screen.queryByText("Studies:")).toBeNull();
-    expect(screen.queryByText(/available/)).toBeNull();
-    expect(screen.queryByText("Based on current cohort")).toBeNull();
+      expect(screen.getByText(n(5000))).toBeInTheDocument();
+      expect(screen.getByText("In cohort: 5000")).toBeInTheDocument();
+      expect(screen.getByText("Not in cohort: 0")).toBeInTheDocument();
+    });
+
+    it("shows no subtitle, studies, denominator or privacy note", () => {
+      setup();
+
+      expect(screen.queryByText("Based on current cohort")).toBeNull();
+      expect(screen.queryByText("Studies:")).toBeNull();
+      expect(screen.queryByText(/available$/)).toBeNull();
+      expect(screen.queryByText(COUNTS_PRIVACY_NOTE)).toBeNull();
+    });
+
+    it("marks an obfuscated available total with ~", () => {
+      setup({ availableTotal: { count: 5000, mode: "OBFUSCATED" } });
+      expect(screen.getByText(`~${n(5000)}`)).toBeInTheDocument();
+    });
+
+    it("shows a dash, not 0, when the available total is unavailable", () => {
+      setup({ availableTotal: null });
+
+      expect(screen.getByText("—")).toBeInTheDocument();
+      expect(screen.queryByText("0")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
   });
 
-  it("shows an error instead of the counts when the request fails", () => {
-    render(
-      <CohortSnapshot
-        availableTotal={AVAILABLE}
-        error={new Error("Network down")}
-      />,
-    );
+  describe("with a summary", () => {
+    it("shows the released participant count out of those available", () => {
+      setup({ filteredSummary: summaryOf() });
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Couldn't load the cohort snapshot.",
-    );
-    expect(screen.queryByText("5,000")).toBeNull();
+      expect(screen.getByText(n(940))).toBeInTheDocument();
+      expect(screen.getByText("Estimated Participants")).toBeInTheDocument();
+      expect(
+        screen.getByText(`of ${n(5000)} available`),
+      ).toBeInTheDocument();
+    });
+
+    it("draws the cohort against the rest of those available", () => {
+      setup({ filteredSummary: summaryOf() });
+
+      expect(screen.getByText("In cohort: 940")).toBeInTheDocument();
+      expect(screen.getByText("Not in cohort: 4060")).toBeInTheDocument();
+    });
+
+    it("marks an obfuscated cohort count with ~", () => {
+      setup({ filteredSummary: summaryOf({ count_mode: "OBFUSCATED" }) });
+      expect(screen.getByText(`~${n(940)}`)).toBeInTheDocument();
+    });
+
+    it("marks each count by its own mode", () => {
+      // An exact cohort count out of an obfuscated available total.
+      setup({
+        filteredSummary: summaryOf(),
+        availableTotal: { count: 5000, mode: "OBFUSCATED" },
+      });
+
+      expect(screen.getByText(n(940))).toBeInTheDocument();
+      expect(
+        screen.getByText(`of ~${n(5000)} available`),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a dash, not a number, when the count is withheld", () => {
+      setup({
+        filteredSummary: summaryOf({
+          count_status: "WITHHELD",
+          participant_count: 940,
+        }),
+      });
+
+      expect(screen.getByText("—")).toBeInTheDocument();
+      expect(screen.queryByText(n(940))).toBeNull();
+    });
+
+    it("shows the reporting threshold when the count is below it", () => {
+      setup({
+        filteredSummary: summaryOf({
+          count_status: "BELOW_MIN_COUNT",
+          participant_count: null,
+        }),
+      });
+
+      expect(screen.getByText("< 10")).toBeInTheDocument();
+      expect(screen.queryByText("—")).toBeNull();
+    });
+
+    it("uses the threshold the API sends", () => {
+      setup({
+        filteredSummary: summaryOf({
+          count_status: "BELOW_MIN_COUNT",
+          participant_count: null,
+          min_count: 20,
+        }),
+      });
+
+      expect(screen.getByText("< 20")).toBeInTheDocument();
+    });
+
+    it("still draws an unreleased count as an empty slice", () => {
+      // Current behavior: reads as "nobody matched". Update this test if the
+      // ring changes to show an unknown count differently.
+      setup({ filteredSummary: summaryOf({ count_status: "WITHHELD" }) });
+
+      expect(screen.getByText("In cohort: 0")).toBeInTheDocument();
+      expect(screen.getByText("Not in cohort: 5000")).toBeInTheDocument();
+    });
+
+    it("omits the denominator when the available total is unavailable", () => {
+      setup({ filteredSummary: summaryOf(), availableTotal: null });
+
+      expect(screen.getByText(n(940))).toBeInTheDocument();
+      expect(screen.queryByText(/available$/)).toBeNull();
+    });
+
+    it("shows the number of studies in the response", () => {
+      setup({ filteredSummary: summaryOf() });
+      expect(screen.getByText("Studies:").textContent).toBe("Studies: 2");
+    });
+
+    it("notes that the count is an estimate and adjusted for privacy", () => {
+      setup({ filteredSummary: summaryOf() });
+
+      expect(
+        screen.getByText(
+          "Participant count is estimated until query is executed",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(COUNTS_PRIVACY_NOTE)).toBeInTheDocument();
+    });
+
+    it("updates when the summary narrows", () => {
+      const { rerender } = setup({ filteredSummary: summaryOf() });
+
+      rerender(
+        <CohortSnapshot
+          availableTotal={AVAILABLE}
+          filteredSummary={summaryOf({ participant_count: 480 })}
+        />,
+      );
+
+      expect(screen.getByText(n(480))).toBeInTheDocument();
+      expect(screen.getByText("Not in cohort: 4520")).toBeInTheDocument();
+    });
   });
 
-  it("shows the error message from the API", () => {
-    render(
-      <CohortSnapshot
-        availableTotal={AVAILABLE}
-        error={
-          new Error(
-            "concept must be a MONDO or HP CURIE, e.g. MONDO:0005015 or HP:0000822.",
-          )
-        }
-      />,
-    );
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "concept must be a MONDO or HP CURIE",
-    );
-  });
-
-  it("shows a skeleton ring instead of the counts on the first load", () => {
-    render(<CohortSnapshot availableTotal={AVAILABLE} isLoading />);
+  it("says so when no summary matches the selection", () => {
+    setup({ filteredSummary: null });
 
     expect(
-      screen.getByRole("progressbar", { name: "Loading cohort snapshot" }),
+      screen.getByText("No summary for this selection"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "Cohort Snapshot" }),
-    ).toHaveAttribute("aria-busy", "true");
-    expect(screen.queryByText("5,000")).toBeNull();
+    expect(screen.queryByText(n(5000))).toBeNull();
   });
 
-  it("shows the participants summed across studies, out of those available", () => {
-    render(
-      <CohortSnapshot
-        filteredSummary={t2dSummary}
-        availableTotal={AVAILABLE}
-      />,
-    );
+  describe("loading and errors", () => {
+    it("shows a skeleton ring instead of the counts on the first load", () => {
+      setup({ isLoading: true });
 
-    // 480 + 460
-    expect(screen.getByText("940")).toBeInTheDocument();
-    expect(screen.getByText("Estimated Participants")).toBeInTheDocument();
-    expect(screen.getByText("of 5,000 available")).toBeInTheDocument();
-  });
+      expect(
+        screen.getByRole("progressbar", { name: "Loading cohort snapshot" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Cohort Snapshot" }),
+      ).toHaveAttribute("aria-busy", "true");
+      expect(screen.queryByText(n(5000))).toBeNull();
+    });
 
-  it("draws the cohort against the rest of those available", () => {
-    render(
-      <CohortSnapshot
-        filteredSummary={t2dSummary}
-        availableTotal={AVAILABLE}
-      />,
-    );
+    it("shows an error instead of the counts when the request fails", () => {
+      setup({ error: new Error("Network down") });
 
-    expect(screen.getByText("In cohort: 940")).toBeInTheDocument();
-    expect(screen.getByText("Not in cohort: 4060")).toBeInTheDocument();
-  });
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't load the cohort snapshot.",
+      );
+      expect(screen.queryByText(n(5000))).toBeNull();
+    });
 
-  it("shows the number of studies in the response", () => {
-    render(
-      <CohortSnapshot
-        filteredSummary={t2dSummary}
-        availableTotal={AVAILABLE}
-      />,
-    );
+    it("shows the error message from the API", () => {
+      setup({
+        error: new Error(
+          "concept must be a MONDO or HP CURIE, e.g. MONDO:0005015 or HP:0000822.",
+        ),
+      });
 
-    expect(screen.getByText("Studies:").textContent).toBe("Studies: 2");
-  });
-
-  it("notes that the count is an estimate", () => {
-    render(
-      <CohortSnapshot
-        filteredSummary={t2dSummary}
-        availableTotal={AVAILABLE}
-      />,
-    );
-
-    expect(
-      screen.getByText(
-        "Participant count is estimated until query is executed",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("shows Not available for an unavailable total", () => {
-    render(<CohortSnapshot availableTotal={null} />);
-
-    expect(screen.getByText("Not available")).toBeInTheDocument();
-    expect(screen.queryByText("0")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("omits the denominator for an unavailable total", () => {
-    render(
-      <CohortSnapshot filteredSummary={t2dSummary} availableTotal={null} />,
-    );
-
-    expect(screen.getByText("940")).toBeInTheDocument();
-    expect(screen.queryByText(/available$/)).toBeNull();
-  });
-
-  it("shows the summed totals note only with a summary", () => {
-    const { rerender } = render(<CohortSnapshot availableTotal={AVAILABLE} />);
-    expect(screen.queryByText(SUMMED_TOTALS_NOTE)).toBeNull();
-
-    rerender(
-      <CohortSnapshot
-        filteredSummary={t2dSummary}
-        availableTotal={AVAILABLE}
-      />,
-    );
-    expect(screen.getByText(SUMMED_TOTALS_NOTE)).toBeInTheDocument();
-  });
-
-  it("updates when the summary narrows", () => {
-    const { rerender } = render(
-      <CohortSnapshot
-        filteredSummary={t2dSummary}
-        availableTotal={AVAILABLE}
-      />,
-    );
-
-    const narrowed = {
-      ...t2dSummary,
-      studies: [
-        {
-          research_study: "palette:study_one",
-          name: null,
-          participant_count: 230,
-        },
-        {
-          research_study: "palette:study_two",
-          name: null,
-          participant_count: 250,
-        },
-      ],
-    };
-
-    rerender(
-      <CohortSnapshot filteredSummary={narrowed} availableTotal={AVAILABLE} />,
-    );
-
-    // 230 + 250
-    expect(screen.getByText("480")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "concept must be a MONDO or HP CURIE",
+      );
+    });
   });
 });

@@ -6,14 +6,13 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { MultiDef } from "../AdditionalFilters/AdditionalFilters";
 import {
   FilterActions,
   FilterPanel,
   MultiFormGroup,
 } from "./CohortFilterPanel.styles";
 import { useState } from "react";
-import { MultiValue } from "../../utils/filters";
+import { MultiDef, MultiValue } from "../../utils/filters";
 
 interface Props {
   def: MultiDef;

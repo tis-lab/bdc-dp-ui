@@ -1,17 +1,14 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { useCohortSummary } from "./useCohortSummary";
-import {
-  COHORT_SUMMARY_QUERY,
-  type CohortSummaryResult,
-} from "../api/graphql/queries/cohortSummary";
+import { COHORT_SUMMARY_QUERY } from "../api/graphql/queries/cohortSummary";
 import type { SearchItem } from "../api/graphql/queries/resolveTerms";
-import { getQueryEndpoint } from "../api/queryEndpoint";
-import { createWrapper } from "../test/createWrapper";
+import { AUTH_ENDPOINT, createWrapper } from "../test/createWrapper";
 import type { Criteria } from "../utils/criteria";
 import type { FilterValues } from "../utils/filters";
 import { getSearchItemKey } from "../utils/searchItem";
 import { DEFAULT_VALUE_REFINEMENT } from "../components/Refinement/ValueRefinement";
+import { summaryOf } from "../test/fixtures";
 
 let client: QueryClient;
 let wrapper: ReturnType<typeof createWrapper>["wrapper"];
@@ -22,8 +19,6 @@ beforeEach(() => {
 afterEach(() => client.clear());
 
 // ---------- Fixtures ----------
-
-const AUTH_ENDPOINT = getQueryEndpoint("auth");
 
 const term = (id: string, category = "biolink:Disease"): SearchItem => ({
   __typename: "Term",
@@ -51,16 +46,7 @@ const excluded = (concept: string) => ({
 });
 
 /** A response shaped exactly like COHORT_SUMMARY_QUERY's result. */
-const summary: CohortSummaryResult = {
-  release: "example-release",
-  min_count: 10,
-  suppressed_study_count: 0,
-  participant_count: 940,
-  count_mode: "EXACT",
-  count_status: "REPORTED",
-  studies: [{ research_study: "palette:study_one" }],
-  summary: { demographics: [] },
-};
+const summary = summaryOf();
 
 // ---------- Helpers ----------
 

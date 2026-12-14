@@ -8,12 +8,12 @@ import type { SearchItem } from "../api/graphql/queries/resolveTerms";
 import { COHORT_SUMMARY_QUERY } from "../api/graphql/queries/cohortSummary";
 import type { Criteria } from "../utils/criteria";
 import {
-  AUTH_ENDPOINT,
   AVAILABLE_COUNT,
   failCohortApi,
   mockCohortApi,
   summaryRequests,
 } from "../test/mockCohortApi";
+import { AUTH_ENDPOINT } from "../test/createWrapper";
 
 // ----------------------------------------------------------------------
 
@@ -47,11 +47,7 @@ const bmi: SearchItem = {
   studyCount: 4,
   studies: [],
 };
-const glucose = term(
-  "OMOP:4156660",
-  "Glucose",
-  "biolink:ClinicalMeasurement",
-);
+const glucose = term("OMOP:4156660", "Glucose", "biolink:ClinicalMeasurement");
 
 // A measurement with two units, so the user has to pick one.
 const ratio = term(

@@ -7,11 +7,13 @@ import {
   COHORT_SUMMARY_QUERY,
 } from "../api/graphql/queries/cohortSummary";
 import type { Criteria, CriteriaKind } from "../utils/criteria";
-import { createWrapper } from "../test/createWrapper";
 import {
   AUTH_ENDPOINT,
-  AVAILABLE_COUNT,
+  createWrapper,
   OPEN_ENDPOINT,
+} from "../test/createWrapper";
+import {
+  AVAILABLE_COUNT,
   failCohortApi,
   mockCohortApi,
   sentRequests,

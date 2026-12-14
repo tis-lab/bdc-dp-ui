@@ -1,12 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Demographics from "./Demographics";
-import type {
-  CohortSummaryResult,
-  DemographyGroup,
-  DemographyValue,
-} from "../../api/graphql/queries/cohortSummary";
+import type { DemographyValue } from "../../api/graphql/queries/cohortSummary";
 import { COUNTS_PRIVACY_NOTE, statusText } from "../../utils/summary";
+import {
+  summaryOf,
+  demographyGroup as group,
+  demographyValue as value,
+} from "../../test/fixtures";
 
 // jest.config.js maps echarts-for-react to src/test/EchartsStub.tsx,
 // which lists each bar as "name: value".
@@ -16,39 +17,6 @@ import { COUNTS_PRIVACY_NOTE, statusText } from "../../utils/summary";
 
 /** Formats a number the way the panel does, whatever the test locale. */
 const n = (value: number) => value.toLocaleString();
-
-const value = (overrides: Partial<DemographyValue> = {}): DemographyValue => ({
-  id: "palette:demography/value",
-  sex: null,
-  race: null,
-  ethnicity: null,
-  count_mode: "EXACT",
-  count_status: "REPORTED",
-  participant_count: 0,
-  ...overrides,
-});
-
-const group = (
-  summarized_slot: DemographyGroup["summarized_slot"],
-  values: DemographyValue[] | null,
-): DemographyGroup => ({ summarized_slot, values });
-
-const summaryOf = (
-  overrides: Partial<CohortSummaryResult> = {},
-): CohortSummaryResult => ({
-  release: "example-release",
-  min_count: 10,
-  suppressed_study_count: 0,
-  participant_count: 940,
-  count_mode: "EXACT",
-  count_status: "REPORTED",
-  studies: [
-    { research_study: "palette:study_one" },
-    { research_study: "palette:study_two" },
-  ],
-  summary: { demographics: [] },
-  ...overrides,
-});
 
 /** A cohort of 940 with a released sex, race and ethnicity breakdown. */
 const t2d = summaryOf({
@@ -107,7 +75,10 @@ describe("Demographics", () => {
 
     it("shows an error, not the counts, when the request fails", () => {
       render(
-        <Demographics filteredSummary={t2d} error={new Error("Network down")} />,
+        <Demographics
+          filteredSummary={t2d}
+          error={new Error("Network down")}
+        />,
       );
 
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -132,7 +103,9 @@ describe("Demographics", () => {
 
     it("marks an obfuscated cohort size with ~", () => {
       render(
-        <Demographics filteredSummary={summaryOf({ count_mode: "OBFUSCATED" })} />,
+        <Demographics
+          filteredSummary={summaryOf({ count_mode: "OBFUSCATED" })}
+        />,
       );
 
       expect(
@@ -165,9 +138,7 @@ describe("Demographics", () => {
         "aria-selected",
         "true",
       );
-      const bars = screen
-        .getAllByRole("listitem")
-        .map((li) => li.textContent);
+      const bars = screen.getAllByRole("listitem").map((li) => li.textContent);
       expect(bars).toEqual(["Female: 480", "Male: 450"]);
     });
 
@@ -189,7 +160,9 @@ describe("Demographics", () => {
       const user = userEvent.setup();
       render(
         <Demographics
-          filteredSummary={withSex(value({ sex: "FEMALE", participant_count: 5 }))}
+          filteredSummary={withSex(
+            value({ sex: "FEMALE", participant_count: 5 }),
+          )}
         />,
       );
 
@@ -293,7 +266,9 @@ describe("Demographics", () => {
       render(<Demographics filteredSummary={t2d} />);
 
       for (const status of ["BELOW_MIN_COUNT", "WITHHELD", "LISTED"] as const) {
-        expect(screen.queryByText(statusText(status).message, { exact: false })).toBeNull();
+        expect(
+          screen.queryByText(statusText(status).message, { exact: false }),
+        ).toBeNull();
       }
     });
   });

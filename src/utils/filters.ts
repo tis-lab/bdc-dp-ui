@@ -1,4 +1,4 @@
-import { type CriteriaKind } from "../hooks/useCohortSummary";
+import { type CriteriaKind } from "./criteria";
 
 // supported filters
 export type FilterKey = "age" | "sex" | "race" | "ethnicity";

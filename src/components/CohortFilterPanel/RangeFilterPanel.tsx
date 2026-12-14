@@ -7,14 +7,13 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { RangeDef } from "../AdditionalFilters/AdditionalFilters";
 import { useState } from "react";
 import {
   FilterActions,
   FilterPanel,
   RangeFieldGroup,
 } from "./CohortFilterPanel.styles";
-import { RangeOp, RangeValue } from "../../utils/filters";
+import { RangeDef, RangeOp, RangeValue } from "../../utils/filters";
 
 interface Props {
   def: RangeDef;

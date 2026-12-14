@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import CohortSnapshot, { type Props } from "./CohortSnapshot";
-import type { CohortSummaryResult } from "../../api/graphql/queries/cohortSummary";
 import { COUNTS_PRIVACY_NOTE } from "../../utils/summary";
+import { summaryOf } from "../../test/fixtures";
 
 // jest.config.js maps echarts-for-react to src/test/EchartsStub.tsx,
 // which lists each slice as "name: value".
@@ -15,24 +15,6 @@ const AVAILABLE: NonNullable<Props["availableTotal"]> = {
   count: 5000,
   mode: "EXACT",
 };
-
-/** A response shaped exactly like COHORT_SUMMARY_QUERY's result. */
-const summaryOf = (
-  overrides: Partial<CohortSummaryResult> = {},
-): CohortSummaryResult => ({
-  release: "example-release",
-  min_count: 10,
-  suppressed_study_count: 0,
-  participant_count: 940,
-  count_mode: "EXACT",
-  count_status: "REPORTED",
-  studies: [
-    { research_study: "palette:study_one" },
-    { research_study: "palette:study_two" },
-  ],
-  summary: { demographics: [] },
-  ...overrides,
-});
 
 const setup = (props: Partial<Props> = {}) =>
   render(<CohortSnapshot availableTotal={AVAILABLE} {...props} />);
@@ -87,9 +69,7 @@ describe("CohortSnapshot", () => {
 
       expect(screen.getByText(n(940))).toBeInTheDocument();
       expect(screen.getByText("Estimated Participants")).toBeInTheDocument();
-      expect(
-        screen.getByText(`of ${n(5000)} available`),
-      ).toBeInTheDocument();
+      expect(screen.getByText(`of ${n(5000)} available`)).toBeInTheDocument();
     });
 
     it("draws the cohort against the rest of those available", () => {
@@ -112,9 +92,7 @@ describe("CohortSnapshot", () => {
       });
 
       expect(screen.getByText(n(940))).toBeInTheDocument();
-      expect(
-        screen.getByText(`of ~${n(5000)} available`),
-      ).toBeInTheDocument();
+      expect(screen.getByText(`of ~${n(5000)} available`)).toBeInTheDocument();
     });
 
     it("shows a dash, not a number, when the count is withheld", () => {

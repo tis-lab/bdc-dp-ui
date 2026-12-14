@@ -1,8 +1,4 @@
-import type {
-  Ethnicity,
-  Race,
-  Sex,
-} from "../api/graphql/queries/cohortSummary";
+import { Ethnicity, Race, Sex } from "../api/graphql/schema";
 
 // hardcoded options, middleware will supply these in the future
 export const SEX_OPTIONS = {

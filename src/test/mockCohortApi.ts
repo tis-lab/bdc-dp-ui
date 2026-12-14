@@ -1,58 +1,38 @@
-import type { CohortSummaryResult } from "../api/graphql/queries/cohortSummary";
+import type {
+  AvailableParticipantsData,
+  CohortSummaryResult,
+} from "../api/graphql/queries/cohortSummary";
 import type { SearchFilterInput } from "../api/graphql/schema";
-import { getQueryEndpoint } from "../api/queryEndpoint";
+import { AUTH_ENDPOINT, OPEN_ENDPOINT } from "./createWrapper";
+import { summaryOf } from "./fixtures";
 
 /**
  * A fake cohort API for page tests. The open endpoint answers the page-load
  * total; the auth endpoint answers the cohort summary for the sent filter.
  */
 
-export const OPEN_ENDPOINT = getQueryEndpoint("open");
-export const AUTH_ENDPOINT = getQueryEndpoint("auth");
-
 /** Participants available on page load. */
 export const AVAILABLE_COUNT = 2000;
 
-/** A response shaped exactly like COHORT_SUMMARY_QUERY's result. */
-export const summaryOf = (
-  participant_count: number,
-  studyCount = 2,
-): CohortSummaryResult => ({
-  release: "example-release",
-  min_count: 10,
-  suppressed_study_count: 0,
-  participant_count,
+const availableTotal: AvailableParticipantsData["search"] = {
   count_mode: "EXACT",
   count_status: "REPORTED",
-  studies: Array.from({ length: studyCount }, (_, i) => ({
-    research_study: `palette:study_${i}`,
-  })),
-  summary: { demographics: [] },
-});
+  participant_count: AVAILABLE_COUNT,
+};
+
+type SummaryFor = (filter: SearchFilterInput) => CohortSummaryResult | null;
 
 /** A fixed cohort per filter shape: AND 450, OR 1,200, anything else 940. */
-export const defaultSummaryFor = (
-  filter: SearchFilterInput,
-): CohortSummaryResult =>
-  "and" in filter
-    ? summaryOf(450)
-    : "or" in filter
-      ? summaryOf(1200)
-      : summaryOf(940);
+const defaultSummaryFor: SummaryFor = (filter) =>
+  summaryOf({
+    participant_count: "and" in filter ? 450 : "or" in filter ? 1200 : 940,
+  });
 
-export const mockCohortApi = (
-  summaryFor: (filter: SearchFilterInput) => CohortSummaryResult | null = defaultSummaryFor,
-) =>
+export const mockCohortApi = (summaryFor: SummaryFor = defaultSummaryFor) =>
   jest.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const { variables } = JSON.parse(init?.body as string);
     const search =
-      url === OPEN_ENDPOINT
-        ? {
-            count_mode: "EXACT",
-            count_status: "REPORTED",
-            participant_count: AVAILABLE_COUNT,
-          }
-        : summaryFor(variables.filter);
+      url === OPEN_ENDPOINT ? availableTotal : summaryFor(variables.filter);
     return new Response(JSON.stringify({ data: { search } }), { status: 200 });
   });
 

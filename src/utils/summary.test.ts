@@ -1,8 +1,4 @@
-import type {
-  CohortSummaryResult,
-  DemographyGroup,
-  DemographyValue,
-} from "../api/graphql/queries/cohortSummary";
+import type { DemographyGroup } from "../api/graphql/queries/cohortSummary";
 import {
   cohortTotals,
   formatCount,
@@ -10,42 +6,14 @@ import {
   percentOf,
   statusText,
 } from "./summary";
+import {
+  demographyGroup as group,
+  demographyValue as value,
+  summaryOf as summary,
+} from "../test/fixtures";
 
 // ---------- Fixtures ----------
 // Small, hand-built responses shaped exactly like COHORT_SUMMARY_QUERY's result.
-
-const value = (overrides: Partial<DemographyValue> = {}): DemographyValue => ({
-  id: "palette:demography/value",
-  sex: null,
-  race: null,
-  ethnicity: null,
-  count_mode: "EXACT",
-  count_status: "REPORTED",
-  participant_count: 0,
-  ...overrides,
-});
-
-const group = (
-  summarized_slot: DemographyGroup["summarized_slot"],
-  values: DemographyValue[] | null,
-): DemographyGroup => ({ summarized_slot, values });
-
-const summary = (
-  overrides: Partial<CohortSummaryResult> = {},
-): CohortSummaryResult => ({
-  release: "example-release",
-  min_count: 10,
-  suppressed_study_count: 0,
-  participant_count: 940,
-  count_mode: "EXACT",
-  count_status: "REPORTED",
-  studies: [
-    { research_study: "palette:study_one" },
-    { research_study: "palette:study_two" },
-  ],
-  summary: { demographics: [] },
-  ...overrides,
-});
 
 const withDemographics = (...groups: DemographyGroup[]) =>
   summary({ summary: { demographics: groups } });

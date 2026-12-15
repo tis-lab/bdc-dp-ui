@@ -70,21 +70,46 @@ describe("Visualizations", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/sample data/i);
   });
 
-  it("shows the top ten conditions and procedures, largest first", async () => {
+  it("lists the top eight and Other in each legend, largest first", async () => {
     renderVisualizations(withDiabetes);
 
     const conditions = await screen.findByRole("region", {
-      name: "Top 10 conditions",
+      name: "Top 20 conditions",
     });
-    const slices = within(conditions).getAllByRole("listitem");
-    expect(slices).toHaveLength(10);
-    expect(slices[0]).toHaveTextContent("Hypertension: 588");
-    expect(within(conditions).queryByText(/Asthma/)).toBeNull();
+    const legend = within(conditions).getByRole("list", {
+      name: "Top 20 conditions legend",
+    });
+    const items = within(legend)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(items).toHaveLength(9);
+    expect(items[0]).toBe("Hypertension");
+    expect(items[8]).toBe("Other (12)");
+    expect(within(conditions).queryByText(/\d+%/)).toBeNull();
 
     const procedures = screen.getByRole("region", {
-      name: "Top 10 procedures",
+      name: "Top 20 procedures",
     });
-    expect(within(procedures).getAllByRole("listitem")).toHaveLength(10);
+    expect(
+      within(procedures).getByRole("list", {
+        name: "Top 20 procedures legend",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("colours the top eight slices and groups the rest into Other", async () => {
+    renderVisualizations(withDiabetes);
+
+    const conditions = await screen.findByRole("region", {
+      name: "Top 20 conditions",
+    });
+    const slices = within(within(conditions).getByTestId("echarts-stub"))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(slices).toHaveLength(9);
+    expect(slices[0]).toBe("Hypertension: 588");
+    // Ranks 9-20 summed
+    expect(slices[8]).toBe("Other (12): 751");
   });
 
   it("shows a histogram per measurement with its unit", async () => {

@@ -6,7 +6,7 @@ import type {
   Term,
 } from "../api/graphql/queries/cohortSummary";
 
-export const TOP_COUNT = 10;
+export const TOP_COUNT = 20;
 
 export interface ConceptCount {
   label: string;

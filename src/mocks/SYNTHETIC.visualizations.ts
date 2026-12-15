@@ -62,6 +62,16 @@ const CONDITIONS: Row[] = [
   ["SYNTHETIC:condition/afib", "Atrial fibrillation", 52, 47],
   ["SYNTHETIC:condition/stroke", "Stroke", 31, 26],
   ["SYNTHETIC:condition/asthma", "Asthma", 22, 19],
+  ["SYNTHETIC:condition/depression", "Depressive disorder", 47, 40],
+  ["SYNTHETIC:condition/osteoarthritis", "Osteoarthritis", 44, 38],
+  ["SYNTHETIC:condition/gerd", "Gastroesophageal reflux disease", 36, 33],
+  ["SYNTHETIC:condition/anemia", "Anemia", 29, 27],
+  ["SYNTHETIC:condition/hypothyroidism", "Hypothyroidism", 27, 22],
+  ["SYNTHETIC:condition/gout", "Gout", 18, 15],
+  ["SYNTHETIC:condition/pad", "Peripheral artery disease", 16, 13],
+  ["SYNTHETIC:condition/retinopathy", "Diabetic retinopathy", 14, 12],
+  ["SYNTHETIC:condition/copd", "Chronic obstructive pulmonary disease", 12, 9],
+  ["SYNTHETIC:condition/migraine", "Migraine", 8, 6],
 ];
 
 const PROCEDURES: Row[] = [
@@ -77,6 +87,16 @@ const PROCEDURES: Row[] = [
   ["SYNTHETIC:procedure/pacemaker", "Pacemaker insertion", 15, 12],
   ["SYNTHETIC:procedure/dialysis", "Hemodialysis", 11, 9],
   ["SYNTHETIC:procedure/amputation", "Lower limb amputation", 6, 4],
+  ["SYNTHETIC:procedure/chest_xray", "Chest X-ray", 52, 47],
+  ["SYNTHETIC:procedure/colonoscopy", "Colonoscopy", 33, 29],
+  ["SYNTHETIC:procedure/carotid_us", "Carotid ultrasound", 27, 24],
+  ["SYNTHETIC:procedure/pft", "Pulmonary function test", 21, 18],
+  ["SYNTHETIC:procedure/cataract", "Cataract surgery", 17, 15],
+  ["SYNTHETIC:procedure/retinal_laser", "Retinal laser therapy", 13, 10],
+  ["SYNTHETIC:procedure/knee", "Knee replacement", 9, 8],
+  ["SYNTHETIC:procedure/bariatric", "Bariatric surgery", 8, 6],
+  ["SYNTHETIC:procedure/ablation", "Cardiac ablation", 7, 5],
+  ["SYNTHETIC:procedure/kidney_biopsy", "Kidney biopsy", 5, 4],
 ];
 
 const conditions: ConditionSummary[] = CONDITIONS.map(

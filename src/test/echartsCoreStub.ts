@@ -8,4 +8,5 @@ export const PieChart = {};
 export const BarChart = {};
 export const GridComponent = {};
 export const AriaComponent = {};
+export const TooltipComponent = {};
 export const CanvasRenderer = {};

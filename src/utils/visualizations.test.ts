@@ -78,17 +78,17 @@ describe("topConditions", () => {
     expect(topConditions(summary)).toEqual([{ label: "A", count: 4 }]);
   });
 
-  it("keeps the top ten", () => {
+  it("keeps the top twenty", () => {
     const summary = summaryOf({
-      conditions: Array.from({ length: 12 }, (_, i) =>
+      conditions: Array.from({ length: 22 }, (_, i) =>
         condition(`C${i}`, [["PRESENT", counts(i + 1)]]),
       ),
     });
 
     const rows = topConditions(summary);
-    expect(rows).toHaveLength(10);
-    expect(rows[0]).toEqual({ label: "C11", count: 12 });
-    expect(rows[9]).toEqual({ label: "C2", count: 3 });
+    expect(rows).toHaveLength(20);
+    expect(rows[0]).toEqual({ label: "C21", count: 22 });
+    expect(rows[19]).toEqual({ label: "C2", count: 3 });
   });
 
   it("is empty when the response has no conditions", () => {

@@ -1,13 +1,16 @@
-import { useCallback, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
+import type { ECharts } from "echarts/core";
 import { Button, useTheme } from "@mui/material";
-import { ArrowBack } from "@mui/icons-material";
+import { ArrowBack, ChevronRight, InfoOutlined } from "@mui/icons-material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { ECHARTS_FILL, SERIES_COLORS, echarts } from "../../charts";
 import { percentOf } from "../../utils/summary";
 import type { ConceptCount } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
-import { Panel, PanelTitle } from "../Panel/Panel.styles";
+import { Panel } from "../Panel/Panel.styles";
 import {
+  CardSubtitle,
+  CardTitle,
   ChartArea,
   Layout,
   Header,
@@ -15,6 +18,7 @@ import {
   LegendButton,
   LegendItem,
   LegendName,
+  Note,
   Swatch,
 } from "./ConceptDonut.styles";
 
@@ -22,6 +26,8 @@ import {
 
 export interface Props {
   title: string;
+  /** Plural name of the items, e.g. "conditions". */
+  noun: string;
   /** Largest first. */
   rows: ConceptCount[];
   /** Cohort participants; percentages are of the cohort, not of the pie. */
@@ -33,7 +39,7 @@ const COLORED = SERIES_COLORS.length;
 
 // ----------------------------------------------------------------------
 
-export default function ConceptDonut({ title, rows, total }: Props) {
+export default function ConceptDonut({ title, noun, rows, total }: Props) {
   const theme = useTheme();
   const titleId = useId();
   const otherColor = theme.palette.grey[400];
@@ -46,6 +52,21 @@ export default function ConceptDonut({ title, rows, total }: Props) {
     (next: number) => setDrill({ rows, depth: next }),
     [rows],
   );
+
+  // Slice and legend entry highlight together, from either side
+  const chartRef = useRef<ECharts | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const highlight = useCallback((index: number | null) => {
+    const chart = chartRef.current;
+    chart?.dispatchAction({ type: "downplay", seriesIndex: 0 });
+    if (index !== null)
+      chart?.dispatchAction({
+        type: "highlight",
+        seriesIndex: 0,
+        dataIndex: index,
+      });
+    setActive(index);
+  }, []);
 
   const slices = useMemo(() => {
     const shown = rows.slice(offset);
@@ -80,13 +101,9 @@ export default function ConceptDonut({ title, rows, total }: Props) {
         trigger: "item",
         formatter: ({ dataIndex }: { dataIndex: number }) => {
           const { name, value, members } = slices[dataIndex];
-          const figure = (count: number) =>
-            `${count.toLocaleString()} (${percentOf(count, total)}%)`;
+          // Other has no participant figure: summed counts overstate people
           const lines = members.length
-            ? [
-                ...members.map((m) => `${m.label}: ${figure(m.count)}`),
-                `Click to see these ${members.length}`,
-              ]
+            ? [`${members.length} more ${noun}`, "Click to view them"]
             : [
                 `${value.toLocaleString()} participants (${percentOf(value, total)}%)`,
               ];
@@ -96,30 +113,58 @@ export default function ConceptDonut({ title, rows, total }: Props) {
       series: [
         {
           type: "pie",
-          radius: ["50%", "85%"],
+          // Other sits at the upper left; shift right to leave room for its label
+          center: ["58%", "50%"],
+          radius: ["44%", "76%"],
           label: { show: false },
           labelLine: { show: false },
+          emphasis: { focus: "self", scale: true, scaleSize: 4 },
           itemStyle: {
             borderRadius: 3,
             borderColor: theme.palette.background.paper,
             borderWidth: 2,
           },
+          // Only Other is labelled, so the slice to select is visible without hovering
           data: slices.map((s) => ({
             name: s.name,
             value: s.value,
             itemStyle: { color: s.color },
+            ...(s.members.length > 0 && {
+              label: {
+                show: true,
+                position: "outside",
+                overflow: "none",
+                // Matches the legend button: both drill into Other
+                color: theme.palette.primary.main,
+                fontSize: 12,
+                fontWeight: 500,
+              },
+              labelLine: {
+                show: true,
+                length: 10,
+                length2: 8,
+                lineStyle: { color: s.color, width: 2 },
+              },
+              // Series-level emphasis would hide them on hover
+              emphasis: { label: { show: true }, labelLine: { show: true } },
+            }),
           })),
         },
       ],
     }),
-    [slices, total, theme],
+    [slices, total, noun, theme],
   );
 
   const onEvents = useMemo(
     () => ({
       click: ({ dataIndex }: { dataIndex: number }) => {
-        if (slices[dataIndex]?.members.length) drillTo(depth + 1);
+        if (slices[dataIndex]?.members.length) {
+          setActive(null);
+          drillTo(depth + 1);
+        }
       },
+      mouseover: ({ dataIndex }: { dataIndex: number }) => setActive(dataIndex),
+      mouseout: () => setActive(null),
     }),
     [slices, depth, drillTo],
   );
@@ -127,10 +172,14 @@ export default function ConceptDonut({ title, rows, total }: Props) {
   return (
     <Panel as="section" aria-labelledby={titleId}>
       <Header>
-        <PanelTitle id={titleId}>
-          {title}
-          {depth > 0 && ` · ranks ${offset + 1}–${rows.length}`}
-        </PanelTitle>
+        <div>
+          <CardTitle id={titleId}>{title}</CardTitle>
+          {depth > 0 && (
+            <CardSubtitle>
+              Showing ranks {offset + 1}–{rows.length}
+            </CardSubtitle>
+          )}
+        </div>
         {depth > 0 && (
           <Button
             size="small"
@@ -148,19 +197,31 @@ export default function ConceptDonut({ title, rows, total }: Props) {
               echarts={echarts}
               option={option}
               onEvents={onEvents}
+              onChartReady={(chart: ECharts) => (chartRef.current = chart)}
               style={ECHARTS_FILL}
             />
           </ChartArea>
           <Legend aria-label={`${title} legend`}>
-            {slices.map((s) => (
-              <LegendItem key={s.name}>
+            {slices.map((s, i) => (
+              <LegendItem
+                key={s.name}
+                dimmed={active !== null && active !== i}
+                onMouseEnter={() => highlight(i)}
+                onMouseLeave={() => highlight(null)}
+              >
                 <Swatch color={s.color} aria-hidden />
                 {s.members.length > 0 ? (
                   <LegendButton
                     type="button"
-                    onClick={() => drillTo(depth + 1)}
+                    onClick={() => {
+                      highlight(null);
+                      drillTo(depth + 1);
+                    }}
+                    onFocus={() => highlight(i)}
+                    onBlur={() => highlight(null)}
                   >
-                    {s.name}
+                    View {s.members.length} more {noun}
+                    <ChevronRight fontSize="small" aria-hidden />
                   </LegendButton>
                 ) : (
                   <LegendName title={s.name}>{s.name}</LegendName>
@@ -171,6 +232,15 @@ export default function ConceptDonut({ title, rows, total }: Props) {
         </Layout>
       ) : (
         <EmptyState description="No data for this cohort." />
+      )}
+      {rows.length > 0 && (
+        <Note>
+          <InfoOutlined fontSize="small" aria-hidden />
+          <span>
+            Hover over a slice for participant counts and cohort percentages.
+            Participants may have multiple {noun}.
+          </span>
+        </Note>
       )}
     </Panel>
   );

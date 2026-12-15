@@ -1,11 +1,22 @@
-import { styled } from "@mui/material";
+import { alpha, styled } from "@mui/material";
 
 export const Header = styled("div")(({ theme }) => ({
   display: "flex",
-  alignItems: "center",
+  alignItems: "flex-start",
   justifyContent: "space-between",
   gap: theme.spacing(1),
-  minHeight: 30,
+}));
+
+export const CardTitle = styled("h2")(({ theme }) => ({
+  ...theme.typography.subtitle1,
+  fontWeight: theme.typography.fontWeightBold,
+  margin: 0,
+}));
+
+export const CardSubtitle = styled("p")(({ theme }) => ({
+  ...theme.typography.body2,
+  color: theme.palette.text.secondary,
+  margin: 0,
 }));
 
 /** Pie and legend in two balanced columns; stacked on narrow screens. */
@@ -19,7 +30,7 @@ export const Layout = styled("div")(({ theme }) => ({
 }));
 
 export const ChartArea = styled("div")({
-  height: 240,
+  height: 300,
 });
 
 export const Legend = styled("ul")(({ theme }) => ({
@@ -31,12 +42,19 @@ export const Legend = styled("ul")(({ theme }) => ({
   gap: theme.spacing(1),
 }));
 
-export const LegendItem = styled("li")(({ theme }) => ({
+/** Dimmed while another entry or slice is highlighted. */
+export const LegendItem = styled("li", {
+  shouldForwardProp: (prop) => prop !== "dimmed",
+})<{ dimmed?: boolean }>(({ theme, dimmed }) => ({
   ...theme.typography.body2,
   display: "flex",
   alignItems: "center",
   gap: theme.spacing(1),
   minWidth: 0,
+  opacity: dimmed ? 0.4 : 1,
+  transition: theme.transitions.create("opacity", {
+    duration: theme.transitions.duration.shortest,
+  }),
 }));
 
 export const Swatch = styled("span", {
@@ -58,11 +76,30 @@ export const LegendName = styled("span")({
 /** The Other entry: drills into the items it groups. */
 export const LegendButton = styled("button")(({ theme }) => ({
   ...theme.typography.body2,
-  padding: 0,
+  display: "inline-flex",
+  alignItems: "center",
+  gap: theme.spacing(0.25),
+  padding: theme.spacing(0.25, 0.5, 0.25, 1),
   border: 0,
-  background: "none",
+  borderRadius: theme.shape.borderRadius,
+  backgroundColor: alpha(theme.palette.primary.main, 0.08),
   color: theme.palette.primary.main,
+  fontWeight: theme.typography.fontWeightMedium,
   cursor: "pointer",
-  textAlign: "left",
-  "&:hover": { textDecoration: "underline" },
+  "&:hover": { backgroundColor: alpha(theme.palette.primary.main, 0.16) },
+  "&:focus-visible": {
+    outline: `2px solid ${theme.palette.primary.main}`,
+    outlineOffset: 2,
+  },
+}));
+
+export const Note = styled("p")(({ theme }) => ({
+  ...theme.typography.caption,
+  display: "flex",
+  alignItems: "flex-start",
+  gap: theme.spacing(1),
+  margin: theme.spacing(2, 0, 0),
+  paddingTop: theme.spacing(1.5),
+  borderTop: `1px solid ${theme.palette.divider}`,
+  color: theme.palette.text.secondary,
 }));

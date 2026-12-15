@@ -85,7 +85,7 @@ describe("Visualizations", () => {
       .map((li) => li.textContent);
     expect(items).toHaveLength(9);
     expect(items[0]).toBe("Hypertension");
-    expect(items[8]).toBe("Other (12)");
+    expect(items[8]).toBe("View 12 more conditions");
     expect(within(conditions).queryByText(/\d+%/)).toBeNull();
 
     const procedures = screen.getByRole("region", {
@@ -126,19 +126,25 @@ describe("Visualizations", () => {
         .map((li) => li.textContent);
 
     await user.click(
-      within(conditions).getByRole("button", { name: "Other (12)" }),
+      within(conditions).getByRole("button", {
+        name: "View 12 more conditions",
+      }),
     );
-    expect(conditions).toHaveAccessibleName("Top 20 conditions · ranks 9–20");
+    expect(
+      within(conditions).getByText("Showing ranks 9–20"),
+    ).toBeInTheDocument();
     expect(legendItems()).toHaveLength(9);
     expect(legendItems()[0]).toBe("Heart failure");
-    expect(legendItems()[8]).toBe("Other (4)");
+    expect(legendItems()[8]).toBe("View 4 more conditions");
 
     await user.click(
-      within(conditions).getByRole("button", { name: "Other (4)" }),
+      within(conditions).getByRole("button", {
+        name: "View 4 more conditions",
+      }),
     );
     expect(legendItems()).toHaveLength(4);
     expect(
-      within(conditions).queryByRole("button", { name: /Other/ }),
+      within(conditions).queryByRole("button", { name: /View \d+ more/ }),
     ).toBeNull();
 
     await user.click(within(conditions).getByRole("button", { name: "Back" }));

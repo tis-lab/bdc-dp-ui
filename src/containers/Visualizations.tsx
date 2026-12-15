@@ -70,11 +70,13 @@ export default function Visualizations() {
         <ChartGrid>
           <ConceptDonut
             title={`Top ${TOP_COUNT} conditions`}
+            noun="conditions"
             rows={charts.conditions}
             total={charts.total}
           />
           <ConceptDonut
             title={`Top ${TOP_COUNT} procedures`}
+            noun="procedures"
             rows={charts.procedures}
             total={charts.total}
           />

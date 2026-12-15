@@ -21,7 +21,7 @@ export interface Criteria {
   match: CriteriaMatch;
 }
 
-const conceptOf = (item: SearchItem) =>
+export const conceptOf = (item: SearchItem) =>
   item.__typename === "Term" ? item.id : item.conceptType;
 
 /** Groups two or more nodes; returns one node as-is, null for none. */

@@ -96,8 +96,50 @@ export interface EthnicitySummary extends ClassSummary<EthnicityValue> {
 
 export type DemographicSummary = SexSummary | RaceSummary | EthnicitySummary;
 
+// ---------- Summary: clinical classes ----------
+
+export interface ConditionValue {
+  id: Curie;
+  condition_concept: Curie;
+  condition_status: string | null;
+  studies: StudyCount[];
+}
+
+export interface ConditionSummary extends ClassSummary<ConditionValue> {
+  condition_concept: Curie;
+}
+
+export interface ProcedureValue {
+  id: Curie;
+  procedure_concept: Curie;
+  procedure_status: string | null;
+  studies: StudyCount[];
+}
+
+export interface ProcedureSummary extends ClassSummary<ProcedureValue> {
+  procedure_concept: Curie;
+}
+
+/** Participants whose value falls in [bin_low, bin_high); either end may be open. */
+export interface MeasurementBin {
+  id: Curie;
+  observation_type?: string;
+  bin_low?: number | null;
+  bin_high?: number | null;
+  bin_unit?: string | null;
+  studies: StudyCount[];
+}
+
+/** observation_type is a code (e.g. FAST_GLUC_BLD), not necessarily a term. */
+export interface MeasurementSummary extends ClassSummary<MeasurementBin> {
+  observation_type: string;
+}
+
 export interface Summary {
   demographics?: DemographicSummary[];
+  conditions?: ConditionSummary[];
+  procedures?: ProcedureSummary[];
+  measurements?: MeasurementSummary[];
 }
 
 export interface SummaryResponse {

@@ -7,6 +7,7 @@ import {
   COUNTS_PRIVACY_NOTE,
   formatCount,
   isApproximate,
+  statusText,
 } from "../../utils/summary";
 import { MutedSkeleton } from "../LoadingSkeleton";
 import { PanelSection, PanelTitle } from "../Panel/Panel.styles";
@@ -55,6 +56,7 @@ export default function CohortSnapshot({
       ? totals.participants
       : availableCount;
   const cohortApproximate = totals ? totals.approximate : availableApproximate;
+  const cohortStatus = totals ? totals.status : null;
 
   const donut = useMemo(
     () => ({
@@ -150,14 +152,20 @@ export default function CohortSnapshot({
           </Donut>
 
           <SnapshotFooter>
-            {totals && (
+            {totals && totals.studies !== null && (
               <Typography variant="body2">
                 Studies: <strong>{totals.studies}</strong>
               </Typography>
             )}
-            <Typography variant="caption" color="text.secondary">
-              Participant count is estimated until query is executed
-            </Typography>
+            {!noMatch && cohortCount === null && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                textAlign="center"
+              >
+                {statusText(cohortStatus).message}
+              </Typography>
+            )}
             {totals && (
               <Typography variant="caption" color="text.secondary">
                 {COUNTS_PRIVACY_NOTE}

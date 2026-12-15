@@ -19,7 +19,7 @@ export interface CohortTotals {
   participants: number | null;
   status: CountStatus | null;
   approximate: boolean;
-  studies: number;
+  studies: number | null;
   demographics: Record<DemographicSlot, CategoryCount[]>;
 }
 
@@ -70,6 +70,12 @@ const reportedCount = (node: {
 }): number | null =>
   node.count_status === "REPORTED" ? node.participant_count : null;
 
+/** Listed studies plus any the response says were suppressed. */
+const studyCount = (summary: CohortSummaryResult): number | null =>
+  summary.count_status === "LISTED"
+    ? null
+    : summary.studies.length + (summary.suppressed_study_count ?? 0);
+
 // returns a readable text for a
 const valueLabel = (v: DemographyValue): string => {
   const codes = v.sex ? [v.sex] : v.ethnicity ? [v.ethnicity] : (v.race ?? []);
@@ -110,7 +116,7 @@ export const cohortTotals = (summary: CohortSummaryResult): CohortTotals => ({
   participants: reportedCount(summary),
   status: summary.count_status,
   approximate: isApproximate(summary.count_mode),
-  studies: summary.studies.length,
+  studies: studyCount(summary),
   demographics: Object.fromEntries(
     SLOTS.map((slot) => [slot, breakdown(summary, slot)]),
   ) as Record<DemographicSlot, CategoryCount[]>,

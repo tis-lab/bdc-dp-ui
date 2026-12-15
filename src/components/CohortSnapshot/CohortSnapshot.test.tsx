@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import CohortSnapshot, { type Props } from "./CohortSnapshot";
-import { COUNTS_PRIVACY_NOTE } from "../../utils/summary";
+import { COUNTS_PRIVACY_NOTE, statusText } from "../../utils/summary";
 import { summaryOf } from "../../test/fixtures";
 
 // jest.config.js maps echarts-for-react to src/test/EchartsStub.tsx,
@@ -152,14 +152,9 @@ describe("CohortSnapshot", () => {
       expect(screen.getByText("Studies:").textContent).toBe("Studies: 2");
     });
 
-    it("notes that the count is an estimate and adjusted for privacy", () => {
+    it("shows the privacy note", () => {
       setup({ filteredSummary: summaryOf() });
 
-      expect(
-        screen.getByText(
-          "Participant count is estimated until query is executed",
-        ),
-      ).toBeInTheDocument();
       expect(screen.getByText(COUNTS_PRIVACY_NOTE)).toBeInTheDocument();
     });
 
@@ -219,6 +214,115 @@ describe("CohortSnapshot", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "concept must be a MONDO or HP CURIE",
       );
+    });
+  });
+  describe("status caption under the donut", () => {
+    it.each([
+      ["BELOW_MIN_COUNT", "< 10"],
+      ["WITHHELD", "—"],
+      ["LISTED", "—"],
+    ] as const)(
+      "explains a %s count, showing %s in the ring",
+      (status, centre) => {
+        setup({
+          filteredSummary: summaryOf({
+            count_status: status,
+            participant_count: null,
+          }),
+        });
+
+        expect(screen.getByText(centre)).toBeInTheDocument();
+        expect(
+          screen.getByText(statusText(status).message),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it("says Not available when the status is missing", () => {
+      setup({
+        filteredSummary: summaryOf({
+          count_status: null,
+          participant_count: null,
+        }),
+      });
+
+      expect(screen.getByText("—")).toBeInTheDocument();
+      expect(screen.getByText(statusText(null).message)).toBeInTheDocument();
+    });
+
+    it("says Not available, not 0, when REPORTED comes with no count", () => {
+      setup({ filteredSummary: summaryOf({ participant_count: null }) });
+
+      expect(screen.getByText("—")).toBeInTheDocument();
+      expect(screen.getByText(statusText(null).message)).toBeInTheDocument();
+      expect(screen.queryByText("0")).toBeNull();
+    });
+
+    it("says Not available when the page-load total is unavailable", () => {
+      setup({ availableTotal: null });
+      expect(screen.getByText(statusText(null).message)).toBeInTheDocument();
+    });
+
+    it("shows no caption when a count is shown", () => {
+      setup({ filteredSummary: summaryOf() });
+
+      for (const status of ["BELOW_MIN_COUNT", "WITHHELD", "LISTED"] as const) {
+        expect(screen.queryByText(statusText(status).message)).toBeNull();
+      }
+      expect(screen.queryByText(statusText(null).message)).toBeNull();
+    });
+
+    it("shows no caption when no summary matches", () => {
+      setup({ filteredSummary: null });
+      expect(screen.queryByText(statusText(null).message)).toBeNull();
+    });
+  });
+
+  describe("count mode", () => {
+    it("shows no ~ when the mode is missing", () => {
+      setup({ filteredSummary: summaryOf({ count_mode: null }) });
+
+      expect(screen.getByText(n(940))).toBeInTheDocument();
+      expect(screen.queryByText(`~${n(940)}`)).toBeNull();
+    });
+
+    it("shows no ~ when the available total's mode is missing", () => {
+      setup({ availableTotal: { count: 5000, mode: null } });
+      expect(screen.getByText(n(5000))).toBeInTheDocument();
+    });
+  });
+
+  describe("study count", () => {
+    const studiesLine = () => screen.queryByText("Studies:");
+
+    it("adds suppressed studies to the listed ones", () => {
+      setup({ filteredSummary: summaryOf({ suppressed_study_count: 1 }) });
+      expect(studiesLine()?.textContent).toBe("Studies: 3");
+    });
+
+    it("counts only listed studies when the suppressed count is missing", () => {
+      setup({ filteredSummary: summaryOf({ suppressed_study_count: null }) });
+      expect(studiesLine()?.textContent).toBe("Studies: 2");
+    });
+
+    it("shows no study count when the cohort count is LISTED", () => {
+      setup({
+        filteredSummary: summaryOf({
+          count_status: "LISTED",
+          participant_count: null,
+        }),
+      });
+      expect(studiesLine()).toBeNull();
+    });
+
+    it("still shows the study count for other unreported statuses", () => {
+      setup({
+        filteredSummary: summaryOf({
+          count_status: "WITHHELD",
+          participant_count: null,
+        }),
+      });
+      expect(studiesLine()?.textContent).toBe("Studies: 2");
     });
   });
 });

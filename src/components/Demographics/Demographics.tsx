@@ -41,6 +41,8 @@ type CountedRow = CategoryCount & { count: number };
 
 const isCounted = (row: CategoryCount): row is CountedRow => row.count !== null;
 
+const studiesText = (n: number) => `${n} ${n === 1 ? "study" : "studies"}`;
+
 // ----------------------------------------------------------------------
 
 export default function Demographics({
@@ -60,10 +62,14 @@ export default function Demographics({
         <PanelTitle id={titleId}>Demographics</PanelTitle>
         {totals && !error && (
           <Typography variant="body2" color="text.secondary">
-            {totals.participants === null
-              ? statusText(totals.status).message
-              : `${formatCount(totals.participants, totals.approximate)} participants`}{" "}
-            · {totals.studies} studies
+            {[
+              totals.participants === null
+                ? statusText(totals.status).message
+                : `${formatCount(totals.participants, totals.approximate)} participants`,
+              totals.studies !== null && studiesText(totals.studies),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </Typography>
         )}
       </div>
@@ -115,7 +121,7 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
       },
       animation: false,
       grid: { left: 0, right: 80, top: 0, bottom: 0, containLabel: true },
-      xAxis: { type: "value", max: total, show: false },
+      xAxis: { type: "value", max: total ?? undefined, show: false },
       yAxis: {
         type: "category",
         inverse: true,
@@ -147,7 +153,9 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
               value: number;
               data: { approximate: boolean };
             }) =>
-              `${formatCount(value, data.approximate)} · ${percentOf(value, total)}%`,
+              total === null
+                ? formatCount(value, data.approximate)
+                : `${formatCount(value, data.approximate)} · ${percentOf(value, total)}%`,
           },
           data: counted.map((r) => ({
             name: r.label,

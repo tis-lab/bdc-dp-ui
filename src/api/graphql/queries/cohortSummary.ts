@@ -1,28 +1,51 @@
 import {
+  ConditionSummary,
   DemographySummary,
+  MeasurementObservationSummary,
+  ProcedureSummary,
   SearchFilterInput,
   StudySummary,
   SummaryResponse,
 } from "../schema";
 
-// for retrieving data for cohort snapshot and demographic breakdown
+const TOTALS = `
+  release participant_count count_mode count_status min_count suppressed_study_count
+  studies { research_study }
+`;
+
+const DEMOGRAPHICS = `
+  demographics {
+    summarized_slot
+    values { id sex race ethnicity count_mode count_status participant_count }
+  }
+`;
+
+const FACETS = `
+  conditions {
+    id condition_concept
+    values { id condition_status relationship_to_participant count_mode count_status participant_count }
+  }
+  procedures {
+    id procedure_concept
+    values { id procedure_status count_mode count_status participant_count }
+  }
+  measurements {
+    id observation_type count_mode count_status participant_count
+    values { id count_mode count_status participant_count bin_low bin_high bin_unit range_low range_high }
+  }
+`;
+
+/** Refinement: totals and demographics only. */
 export const COHORT_SUMMARY_QUERY = `
-  query Search($filter: SearchFilterInput, $focus: [ID!]) {
-    search(filter: $filter, focus: $focus) {
-      release
-      participant_count
-      count_mode
-      count_status
-      min_count
-      suppressed_study_count
-      studies { research_study }
-      summary {
-        demographics {
-          summarized_slot
-          values { id sex race ethnicity count_mode count_status participant_count }
-        }
-      }
-    }
+  query CohortSummary($filter: SearchFilterInput, $focus: [ID!]) {
+    search(filter: $filter, focus: $focus) { ${TOTALS} summary { ${DEMOGRAPHICS} } }
+  }
+`;
+
+/** Visualization: adds the condition, procedure and measurement facets. */
+export const COHORT_VISUALIZATION_QUERY = `
+  query CohortFacets($filter: SearchFilterInput, $focus: [ID!]) {
+    search(filter: $filter, focus: $focus) { ${TOTALS} summary { ${DEMOGRAPHICS} ${FACETS} } }
   }
 `;
 
@@ -46,19 +69,49 @@ export interface CohortSummaryVariables {
 
 // ---------- Output ----------
 
+type Counts = "id" | "count_mode" | "count_status" | "participant_count";
+
 export type DemographyValue = Pick<
   DemographySummary,
-  | "id"
-  | "sex"
-  | "race"
-  | "ethnicity"
-  | "count_mode"
-  | "count_status"
-  | "participant_count"
+  Counts | "sex" | "race" | "ethnicity"
 >;
 
 export type DemographyGroup = Pick<DemographySummary, "summarized_slot"> & {
   values: DemographyValue[] | null;
+};
+
+export type ConditionValue = Pick<
+  ConditionSummary,
+  Counts | "condition_status" | "relationship_to_participant"
+>;
+export type ConditionGroup = Pick<
+  ConditionSummary,
+  "id" | "condition_concept"
+> & {
+  values: ConditionValue[] | null;
+};
+
+export type ProcedureValue = Pick<
+  ProcedureSummary,
+  Counts | "procedure_status"
+>;
+export type ProcedureGroup = Pick<
+  ProcedureSummary,
+  "id" | "procedure_concept"
+> & {
+  values: ProcedureValue[] | null;
+};
+
+export type MeasurementValue = Pick<
+  MeasurementObservationSummary,
+  Counts | "bin_low" | "bin_high" | "bin_unit" | "range_low" | "range_high"
+>;
+/** Keeps its own counts: the denominator for quartiles. */
+export type MeasurementGroup = Pick<
+  MeasurementObservationSummary,
+  Counts | "observation_type"
+> & {
+  values: MeasurementValue[] | null;
 };
 
 export interface CohortSummaryResult extends Pick<
@@ -87,4 +140,16 @@ export interface AvailableParticipantsData {
     SummaryResponse,
     "count_mode" | "count_status" | "participant_count"
   > | null;
+}
+
+export interface CohortFacetsResult extends CohortSummaryResult {
+  summary: CohortSummaryResult["summary"] & {
+    conditions: ConditionGroup[] | null;
+    procedures: ProcedureGroup[] | null;
+    measurements: MeasurementGroup[] | null;
+  };
+}
+
+export interface CohortFacetsData {
+  search: CohortFacetsResult | null;
 }

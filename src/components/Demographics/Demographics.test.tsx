@@ -272,4 +272,151 @@ describe("Demographics", () => {
       }
     });
   });
+  describe("bar labels", () => {
+    const bar = (text: string) => screen.getByText(text);
+
+    it("shows the count and its share of the cohort", () => {
+      render(
+        <Demographics
+          filteredSummary={withSex(
+            value({ sex: "FEMALE", participant_count: 480 }),
+          )}
+        />,
+      );
+      // 480 of the 940 in the cohort
+      expect(bar("Female: 480")).toHaveAttribute("title", `${n(480)} · 51%`);
+    });
+
+    it("marks an obfuscated count with ~", () => {
+      render(
+        <Demographics
+          filteredSummary={withSex(
+            value({
+              sex: "FEMALE",
+              participant_count: 480,
+              count_mode: "OBFUSCATED",
+            }),
+          )}
+        />,
+      );
+      expect(bar("Female: 480")).toHaveAttribute("title", `~${n(480)} · 51%`);
+    });
+
+    it.each(["BELOW_MIN_COUNT", "WITHHELD", "LISTED"] as const)(
+      "hides the share when the cohort total is %s",
+      (status) => {
+        render(
+          <Demographics
+            filteredSummary={summaryOf({
+              count_status: status,
+              participant_count: null,
+              summary: {
+                demographics: [
+                  group("sex", [
+                    value({ sex: "FEMALE", participant_count: 480 }),
+                  ]),
+                ],
+              },
+            })}
+          />,
+        );
+        expect(bar("Female: 480")).toHaveAttribute("title", n(480));
+      },
+    );
+  });
+
+  describe("header by status", () => {
+    it("explains a below-threshold cohort, with its study count", () => {
+      render(
+        <Demographics
+          filteredSummary={summaryOf({
+            count_status: "BELOW_MIN_COUNT",
+            participant_count: null,
+          })}
+        />,
+      );
+      expect(
+        screen.getByText(
+          `${statusText("BELOW_MIN_COUNT").message} · 2 studies`,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("shows neither a cohort nor a study count when LISTED", () => {
+      render(
+        <Demographics
+          filteredSummary={summaryOf({
+            count_status: "LISTED",
+            participant_count: null,
+          })}
+        />,
+      );
+      expect(
+        screen.getByText(statusText("LISTED").message),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/stud(y|ies)/)).toBeNull();
+    });
+
+    it("says Not available when REPORTED comes with no count", () => {
+      render(
+        <Demographics
+          filteredSummary={summaryOf({ participant_count: null })}
+        />,
+      );
+      expect(
+        screen.getByText(`${statusText(null).message} · 2 studies`),
+      ).toBeInTheDocument();
+    });
+
+    it("shows no ~ when the mode is missing", () => {
+      render(
+        <Demographics filteredSummary={summaryOf({ count_mode: null })} />,
+      );
+      expect(
+        screen.getByText(`${n(940)} participants · 2 studies`),
+      ).toBeInTheDocument();
+    });
+
+    it("adds suppressed studies to the listed ones", () => {
+      render(
+        <Demographics
+          filteredSummary={summaryOf({ suppressed_study_count: 1 })}
+        />,
+      );
+      expect(
+        screen.getByText(`${n(940)} participants · 3 studies`),
+      ).toBeInTheDocument();
+    });
+
+    it("says study, not studies, for one", () => {
+      render(
+        <Demographics
+          filteredSummary={summaryOf({
+            studies: [{ research_study: "palette:study_one" }],
+          })}
+        />,
+      );
+      expect(
+        screen.getByText(`${n(940)} participants · 1 study`),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("unknown values", () => {
+    it.each([
+      ["no status", { count_status: null }],
+      ["REPORTED with no count", { participant_count: null }],
+    ] as const)("marks a value with %s as not available", (_, overrides) => {
+      render(
+        <Demographics
+          filteredSummary={withSex(value({ sex: "UNKNOWN", ...overrides }))}
+        />,
+      );
+      const { mark, message } = statusText(null);
+
+      expect(screen.getByLabelText(`Unknown: ${message}`)).toBeInTheDocument();
+      expect(screen.getByText(`${mark} ${message}`)).toBeInTheDocument();
+      expect(screen.queryByText(/^Unknown:/)).toBeNull();
+    });
+  });
 });

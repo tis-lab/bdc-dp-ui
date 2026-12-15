@@ -17,13 +17,12 @@ export const OperatorCell = styled(TableCell)({
 });
 
 export const ValueCell = styled(TableCell)({
-  width: "22%",
   minWidth: 140,
 });
 
 export const UnitCell = styled(TableCell)({
-  width: "16%",
-  minWidth: 110,
+  width: "12%",
+  minWidth: 96,
 });
 
 export const ActionCell = styled(TableCell)(({ theme }) => ({

@@ -1,4 +1,5 @@
 import { MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { NUMBER_FIELD_SX } from "./ValueRefinement.styles";
 
 export type ValueOp = "eq" | "gt" | "gte" | "lt" | "lte" | "between";
 export type ValueRefinementValue = {
@@ -103,6 +104,7 @@ export function ValueField({ value, onChange }: FieldProps) {
             step: "any",
           },
         }}
+        sx={NUMBER_FIELD_SX}
       />
       {between && (
         <>
@@ -122,6 +124,7 @@ export function ValueField({ value, onChange }: FieldProps) {
             slotProps={{
               htmlInput: { "aria-label": "Maximum value", step: "any" },
             }}
+            sx={NUMBER_FIELD_SX}
           />
         </>
       )}

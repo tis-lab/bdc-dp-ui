@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import Visualizations from "./Visualizations";
@@ -110,6 +111,44 @@ describe("Visualizations", () => {
     expect(slices[0]).toBe("Hypertension: 588");
     // Ranks 9-20 summed
     expect(slices[8]).toBe("Other (12): 751");
+  });
+
+  it("drills into Other and back, one level at a time", async () => {
+    const user = userEvent.setup();
+    renderVisualizations(withDiabetes);
+
+    const conditions = await screen.findByRole("region", {
+      name: "Top 20 conditions",
+    });
+    const legendItems = () =>
+      within(within(conditions).getByRole("list", { name: /legend/ }))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent);
+
+    await user.click(
+      within(conditions).getByRole("button", { name: "Other (12)" }),
+    );
+    expect(conditions).toHaveAccessibleName("Top 20 conditions · ranks 9–20");
+    expect(legendItems()).toHaveLength(9);
+    expect(legendItems()[0]).toBe("Heart failure");
+    expect(legendItems()[8]).toBe("Other (4)");
+
+    await user.click(
+      within(conditions).getByRole("button", { name: "Other (4)" }),
+    );
+    expect(legendItems()).toHaveLength(4);
+    expect(
+      within(conditions).queryByRole("button", { name: /Other/ }),
+    ).toBeNull();
+
+    await user.click(within(conditions).getByRole("button", { name: "Back" }));
+    expect(legendItems()[0]).toBe("Heart failure");
+
+    await user.click(within(conditions).getByRole("button", { name: "Back" }));
+    expect(legendItems()[0]).toBe("Hypertension");
+    expect(
+      within(conditions).queryByRole("button", { name: "Back" }),
+    ).toBeNull();
   });
 
   it("shows a histogram per measurement with its unit", async () => {

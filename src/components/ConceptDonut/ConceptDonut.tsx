@@ -1,14 +1,18 @@
-import { useId, useMemo } from "react";
-import { useTheme } from "@mui/material";
+import { useCallback, useId, useMemo, useState } from "react";
+import { Button, useTheme } from "@mui/material";
+import { ArrowBack } from "@mui/icons-material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { ECHARTS_FILL, SERIES_COLORS, echarts } from "../../charts";
+import { percentOf } from "../../utils/summary";
 import type { ConceptCount } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
 import { Panel, PanelTitle } from "../Panel/Panel.styles";
 import {
   ChartArea,
   Layout,
+  Header,
   Legend,
+  LegendButton,
   LegendItem,
   LegendName,
   Swatch,
@@ -20,6 +24,8 @@ export interface Props {
   title: string;
   /** Largest first. */
   rows: ConceptCount[];
+  /** Cohort participants; percentages are of the cohort, not of the pie. */
+  total: number;
 }
 
 // Hues are never cycled: rows past the palette share one Other slice
@@ -27,19 +33,29 @@ const COLORED = SERIES_COLORS.length;
 
 // ----------------------------------------------------------------------
 
-export default function ConceptDonut({ title, rows }: Props) {
+export default function ConceptDonut({ title, rows, total }: Props) {
   const theme = useTheme();
   const titleId = useId();
   const otherColor = theme.palette.grey[400];
 
+  // Each step into Other shows the next ranks; resets when the rows change
+  const [drill, setDrill] = useState({ rows, depth: 0 });
+  const depth = drill.rows === rows ? drill.depth : 0;
+  const offset = depth * COLORED;
+  const drillTo = useCallback(
+    (next: number) => setDrill({ rows, depth: next }),
+    [rows],
+  );
+
   const slices = useMemo(() => {
-    const rest = rows.slice(COLORED);
+    const shown = rows.slice(offset);
+    const rest = shown.slice(COLORED);
     return [
-      ...rows.slice(0, COLORED).map((r, i) => ({
+      ...shown.slice(0, COLORED).map((r, i) => ({
         name: r.label,
         value: r.count,
         color: SERIES_COLORS[i],
-        members: [] as string[],
+        members: [] as ConceptCount[],
       })),
       ...(rest.length > 0
         ? [
@@ -48,12 +64,12 @@ export default function ConceptDonut({ title, rows }: Props) {
               // Sum of counts; participants may be in several
               value: rest.reduce((sum, r) => sum + r.count, 0),
               color: otherColor,
-              members: rest.map((r) => r.label),
+              members: rest,
             },
           ]
         : []),
     ];
-  }, [rows, otherColor]);
+  }, [rows, offset, otherColor]);
 
   const option = useMemo(
     () => ({
@@ -64,9 +80,16 @@ export default function ConceptDonut({ title, rows }: Props) {
         trigger: "item",
         formatter: ({ dataIndex }: { dataIndex: number }) => {
           const { name, value, members } = slices[dataIndex];
+          const figure = (count: number) =>
+            `${count.toLocaleString()} (${percentOf(count, total)}%)`;
           const lines = members.length
-            ? members
-            : [`${value.toLocaleString()} participants`];
+            ? [
+                ...members.map((m) => `${m.label}: ${figure(m.count)}`),
+                `Click to see these ${members.length}`,
+              ]
+            : [
+                `${value.toLocaleString()} participants (${percentOf(value, total)}%)`,
+              ];
           return [name, ...lines].map(echarts.format.encodeHTML).join("<br/>");
         },
       },
@@ -89,18 +112,42 @@ export default function ConceptDonut({ title, rows }: Props) {
         },
       ],
     }),
-    [slices, theme],
+    [slices, total, theme],
+  );
+
+  const onEvents = useMemo(
+    () => ({
+      click: ({ dataIndex }: { dataIndex: number }) => {
+        if (slices[dataIndex]?.members.length) drillTo(depth + 1);
+      },
+    }),
+    [slices, depth, drillTo],
   );
 
   return (
     <Panel as="section" aria-labelledby={titleId}>
-      <PanelTitle id={titleId}>{title}</PanelTitle>
+      <Header>
+        <PanelTitle id={titleId}>
+          {title}
+          {depth > 0 && ` · ranks ${offset + 1}–${rows.length}`}
+        </PanelTitle>
+        {depth > 0 && (
+          <Button
+            size="small"
+            startIcon={<ArrowBack />}
+            onClick={() => drillTo(depth - 1)}
+          >
+            Back
+          </Button>
+        )}
+      </Header>
       {rows.length > 0 ? (
         <Layout>
           <ChartArea>
             <ReactEChartsCore
               echarts={echarts}
               option={option}
+              onEvents={onEvents}
               style={ECHARTS_FILL}
             />
           </ChartArea>
@@ -108,7 +155,16 @@ export default function ConceptDonut({ title, rows }: Props) {
             {slices.map((s) => (
               <LegendItem key={s.name}>
                 <Swatch color={s.color} aria-hidden />
-                <LegendName title={s.name}>{s.name}</LegendName>
+                {s.members.length > 0 ? (
+                  <LegendButton
+                    type="button"
+                    onClick={() => drillTo(depth + 1)}
+                  >
+                    {s.name}
+                  </LegendButton>
+                ) : (
+                  <LegendName title={s.name}>{s.name}</LegendName>
+                )}
               </LegendItem>
             ))}
           </Legend>

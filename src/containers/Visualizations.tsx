@@ -13,6 +13,7 @@ import { useCriteria } from "../contexts/CriteriaContext";
 import { useVisualizationSummary } from "../hooks/useVisualizationSummary";
 import { SUMMED_TOTALS_NOTE } from "../utils/summary";
 import {
+  cohortSize,
   measurementCharts,
   TOP_COUNT,
   topConditions,
@@ -36,6 +37,7 @@ export default function Visualizations() {
   const charts = useMemo(
     () =>
       data && {
+        total: cohortSize(data),
         conditions: topConditions(data),
         procedures: topProcedures(data),
         measurements: measurementCharts(data),
@@ -69,10 +71,12 @@ export default function Visualizations() {
           <ConceptDonut
             title={`Top ${TOP_COUNT} conditions`}
             rows={charts.conditions}
+            total={charts.total}
           />
           <ConceptDonut
             title={`Top ${TOP_COUNT} procedures`}
             rows={charts.procedures}
+            total={charts.total}
           />
           <MeasurementsPanel as="section" aria-labelledby={measurementsId}>
             <PanelTitle id={measurementsId}>Measurements</PanelTitle>

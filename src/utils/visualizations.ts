@@ -23,6 +23,10 @@ export interface MeasurementChart {
 const sumCounts = (studies: StudyCount[]): number =>
   studies.reduce((sum, s) => sum + s.participant_count, 0);
 
+/** Cohort participants, summed across studies. */
+export const cohortSize = (summary: SummaryResponse): number =>
+  sumCounts(summary.studies);
+
 const labelOf = (terms: Record<Curie, Term>, concept: Curie): string =>
   terms[concept]?.label ?? concept;
 

@@ -1,5 +1,13 @@
 import { styled } from "@mui/material";
 
+export const Header = styled("div")(({ theme }) => ({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: theme.spacing(1),
+  minHeight: 30,
+}));
+
 /** Pie and legend in two balanced columns; stacked on narrow screens. */
 export const Layout = styled("div")(({ theme }) => ({
   display: "grid",
@@ -46,3 +54,15 @@ export const LegendName = styled("span")({
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 });
+
+/** The Other entry: drills into the items it groups. */
+export const LegendButton = styled("button")(({ theme }) => ({
+  ...theme.typography.body2,
+  padding: 0,
+  border: 0,
+  background: "none",
+  color: theme.palette.primary.main,
+  cursor: "pointer",
+  textAlign: "left",
+  "&:hover": { textDecoration: "underline" },
+}));

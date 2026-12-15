@@ -7,12 +7,6 @@ export const Header = styled("div")(({ theme }) => ({
   gap: theme.spacing(1),
 }));
 
-export const CardTitle = styled("h2")(({ theme }) => ({
-  ...theme.typography.subtitle1,
-  fontWeight: theme.typography.fontWeightBold,
-  margin: 0,
-}));
-
 export const CardSubtitle = styled("p")(({ theme }) => ({
   ...theme.typography.body2,
   color: theme.palette.text.secondary,
@@ -91,15 +85,4 @@ export const LegendButton = styled("button")(({ theme }) => ({
     outline: `2px solid ${theme.palette.primary.main}`,
     outlineOffset: 2,
   },
-}));
-
-export const Note = styled("p")(({ theme }) => ({
-  ...theme.typography.caption,
-  display: "flex",
-  alignItems: "flex-start",
-  gap: theme.spacing(1),
-  margin: theme.spacing(2, 0, 0),
-  paddingTop: theme.spacing(1.5),
-  borderTop: `1px solid ${theme.palette.divider}`,
-  color: theme.palette.text.secondary,
 }));

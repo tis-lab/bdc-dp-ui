@@ -14,7 +14,6 @@ export interface ConceptCount {
 }
 
 export interface MeasurementChart {
-  id: Curie;
   label: string;
   unit: string | null;
   bins: ConceptCount[];
@@ -90,12 +89,11 @@ const binLabel = ({ bin_low, bin_high }: MeasurementBin): string =>
       ? `≥${bin_low}`
       : `${bin_low}–${bin_high}`;
 
-/** One histogram per measurement, bins in ascending order. */
+/** Per measurement, its bins in ascending order. */
 export const measurementCharts = (
   summary: SummaryResponse,
 ): MeasurementChart[] =>
   (summary.summary.measurements ?? []).map((m) => ({
-    id: m.observation_type,
     label: labelOf(summary.terms, m.observation_type),
     // Units are carried per bin
     unit: m.values.find((v) => v.bin_unit)?.bin_unit ?? null,

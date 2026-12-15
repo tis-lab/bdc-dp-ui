@@ -3,14 +3,13 @@ import type { ECharts } from "echarts/core";
 import { Button, useTheme } from "@mui/material";
 import { ArrowBack, ChevronRight, InfoOutlined } from "@mui/icons-material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
-import { ECHARTS_FILL, SERIES_COLORS, echarts } from "../../charts";
+import { ECHARTS_FILL, SERIES_COLORS, echarts, fontPx } from "../../charts";
 import { percentOf } from "../../utils/summary";
 import type { ConceptCount } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
-import { Panel } from "../Panel/Panel.styles";
+import { Panel, PanelHeading, PanelNote } from "../Panel/Panel.styles";
 import {
   CardSubtitle,
-  CardTitle,
   ChartArea,
   Layout,
   Header,
@@ -18,7 +17,6 @@ import {
   LegendButton,
   LegendItem,
   LegendName,
-  Note,
   Swatch,
 } from "./ConceptDonut.styles";
 
@@ -120,7 +118,7 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
           labelLine: { show: false },
           emphasis: { focus: "self", scale: true, scaleSize: 4 },
           itemStyle: {
-            borderRadius: 3,
+            borderRadius: theme.shape.borderRadius,
             borderColor: theme.palette.background.paper,
             borderWidth: 2,
           },
@@ -136,8 +134,8 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
                 overflow: "none",
                 // Matches the legend button: both drill into Other
                 color: theme.palette.primary.main,
-                fontSize: 12,
-                fontWeight: 500,
+                fontSize: fontPx(theme, "caption"),
+                fontWeight: theme.typography.fontWeightMedium,
               },
               labelLine: {
                 show: true,
@@ -173,7 +171,7 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
     <Panel as="section" aria-labelledby={titleId}>
       <Header>
         <div>
-          <CardTitle id={titleId}>{title}</CardTitle>
+          <PanelHeading id={titleId}>{title}</PanelHeading>
           {depth > 0 && (
             <CardSubtitle>
               Showing ranks {offset + 1}–{rows.length}
@@ -234,13 +232,13 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
         <EmptyState description="No data for this cohort." />
       )}
       {rows.length > 0 && (
-        <Note>
+        <PanelNote>
           <InfoOutlined fontSize="small" aria-hidden />
           <span>
             Hover over a slice for participant counts and cohort percentages.
             Participants may have multiple {noun}.
           </span>
-        </Note>
+        </PanelNote>
       )}
     </Panel>
   );

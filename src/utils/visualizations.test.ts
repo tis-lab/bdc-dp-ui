@@ -159,7 +159,6 @@ describe("measurementCharts", () => {
       ),
     ).toEqual([
       {
-        id: "FAST_GLUC_BLD",
         label: "Fasting glucose",
         unit: "mg/dL",
         bins: [

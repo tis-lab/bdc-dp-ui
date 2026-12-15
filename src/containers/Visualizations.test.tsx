@@ -157,19 +157,22 @@ describe("Visualizations", () => {
     ).toBeNull();
   });
 
-  it("shows a histogram per measurement with its unit", async () => {
+  it("splits each measurement into its ranges, as shares of those measured", async () => {
     renderVisualizations(withDiabetes);
 
     const measurements = await screen.findByRole("region", {
       name: "Measurements",
     });
-    expect(
-      within(measurements).getByRole("region", { name: "Hemoglobin A1c (%)" }),
-    ).toBeInTheDocument();
-    expect(
-      within(measurements).getByRole("region", {
-        name: "Systolic blood pressure (mmHg)",
-      }),
-    ).toHaveTextContent("<100: 69");
+    const segments = within(measurements)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    // 69 of 709 participants with a systolic reading
+    expect(segments).toContainEqual(
+      expect.stringMatching(/^Systolic blood pressure <100: 9\.73/),
+    );
+    // Open-ended top range: 30 of 704 with an A1c
+    expect(segments).toContainEqual(
+      expect.stringMatching(/^Hemoglobin A1c ≥9: 4\.26/),
+    );
   });
 });

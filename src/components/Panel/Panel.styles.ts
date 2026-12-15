@@ -21,3 +21,22 @@ export const PanelTitle = styled("h2")(({ theme }) => ({
   ...theme.typography.overline,
   margin: 0,
 }));
+
+/** Card title for a chart panel. */
+export const PanelHeading = styled("h2")(({ theme }) => ({
+  ...theme.typography.subtitle1,
+  fontWeight: theme.typography.fontWeightBold,
+  margin: 0,
+}));
+
+/** How to read a chart, under a rule at the foot of its panel. */
+export const PanelNote = styled("p")(({ theme }) => ({
+  ...theme.typography.caption,
+  display: "flex",
+  alignItems: "flex-start",
+  gap: theme.spacing(1),
+  margin: theme.spacing(2, 0, 0),
+  paddingTop: theme.spacing(1.5),
+  borderTop: `1px solid ${theme.palette.divider}`,
+  color: theme.palette.text.secondary,
+}));

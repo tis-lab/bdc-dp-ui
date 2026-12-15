@@ -4,14 +4,12 @@ import { Navigate } from "react-router";
 import ConceptDonut from "../components/ConceptDonut";
 import EmptyState from "../components/EmptyState";
 import { SkeletonRows } from "../components/LoadingSkeleton";
-import MeasurementHistogram from "../components/MeasurementHistogram";
+import MeasurementRanges from "../components/MeasurementRanges";
 import CohortBreadcrumbs from "../components/PageBreadcrumbs";
 import { PageContainer } from "../components/PageContainer/PageContainer.styles";
 import PageHeader from "../components/PageHeader";
-import { PanelTitle } from "../components/Panel/Panel.styles";
 import { useCriteria } from "../contexts/CriteriaContext";
 import { useVisualizationSummary } from "../hooks/useVisualizationSummary";
-import { SUMMED_TOTALS_NOTE } from "../utils/summary";
 import {
   cohortSize,
   measurementCharts,
@@ -19,18 +17,12 @@ import {
   topConditions,
   topProcedures,
 } from "../utils/visualizations";
-import {
-  ChartGrid,
-  Footnote,
-  MeasurementGrid,
-  MeasurementsPanel,
-} from "./Visualizations.styles";
+import { ChartGrid, FullWidth } from "./Visualizations.styles";
 
 // ----------------------------------------------------------------------
 
 export default function Visualizations() {
   const titleId = useId();
-  const measurementsId = useId();
   const { criteria, hasCriteria } = useCriteria();
   const { data, isLoading, error } = useVisualizationSummary(criteria);
 
@@ -80,22 +72,11 @@ export default function Visualizations() {
             rows={charts.procedures}
             total={charts.total}
           />
-          <MeasurementsPanel as="section" aria-labelledby={measurementsId}>
-            <PanelTitle id={measurementsId}>Measurements</PanelTitle>
-            {charts.measurements.length > 0 ? (
-              <MeasurementGrid>
-                {charts.measurements.map((chart) => (
-                  <MeasurementHistogram key={chart.id} chart={chart} />
-                ))}
-              </MeasurementGrid>
-            ) : (
-              <EmptyState description="No data for this cohort." />
-            )}
-          </MeasurementsPanel>
+          <FullWidth>
+            <MeasurementRanges charts={charts.measurements} />
+          </FullWidth>
         </ChartGrid>
       )}
-
-      <Footnote>{SUMMED_TOTALS_NOTE}</Footnote>
     </PageContainer>
   );
 }

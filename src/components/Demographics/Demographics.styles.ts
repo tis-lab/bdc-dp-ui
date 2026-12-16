@@ -1,4 +1,4 @@
-import { styled } from "@mui/material";
+import { styled, Typography } from "@mui/material";
 
 export const LINE = 24; // label line = icon height
 export const GAP = 6; // label → bar
@@ -59,4 +59,10 @@ export const EmptyTrack = styled("div", {
         background:
           "repeating-linear-gradient(135deg, #EDEFF0 0 4px, #F7F8F8 4px 8px)",
       }),
+}));
+
+export const LegendNote = styled(Typography)(({ theme }) => ({
+  ...theme.typography.caption,
+  color: theme.palette.text.secondary,
+  gridColumn: "1 / -1",
 }));

@@ -23,6 +23,7 @@ import {
   GRID_TOP,
   HiddenRow,
   Legend,
+  LegendNote,
   LINE,
   ROW_HEIGHT,
   RowHead,
@@ -58,56 +59,6 @@ const studiesText = (n: number) => `${n} ${n === 1 ? "study" : "studies"}`;
 
 // ----------------------------------------------------------------------
 
-export default function Demographics({
-  filteredSummary,
-  isLoading = false,
-  error = null,
-}: Props) {
-  const titleId = useId();
-  const totals = useMemo(
-    () => filteredSummary && cohortTotals(filteredSummary),
-    [filteredSummary],
-  );
-
-  return (
-    <PanelSection aria-labelledby={titleId} aria-busy={isLoading}>
-      <div>
-        <PanelTitle id={titleId}>Demographics</PanelTitle>
-        {totals && !error && (
-          <Typography variant="body2" color="text.secondary">
-            {[
-              totals.participants === null
-                ? statusText(totals.status).message
-                : `${formatCount(totals.participants, totals.approximate)} participants`,
-              totals.studies !== null && studiesText(totals.studies),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Typography>
-        )}
-      </div>
-
-      {error ? (
-        <Alert severity="error">Couldn't load demographics.</Alert>
-      ) : totals ? (
-        <Breakdown totals={totals} />
-      ) : isLoading ? (
-        <BarArea rows={SKELETON_BARS}>
-          <SkeletonRows
-            count={SKELETON_BARS}
-            height={BAR_THICKNESS}
-            label="Loading demographics"
-          />
-        </BarArea>
-      ) : filteredSummary === null ? (
-        <EmptyState description="No summary is available for this selection." />
-      ) : (
-        <EmptyState description="Include a concept to see its demographic breakdown." />
-      )}
-    </PanelSection>
-  );
-}
-
 const Breakdown = ({ totals }: { totals: CohortTotals }) => {
   const theme = useTheme();
   const [slot, setSlot] = useState<DemographicSlot>("sex");
@@ -115,8 +66,6 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
   const total = totals.participants;
   const rows = totals.demographics[slot];
 
-  // Hidden rows (count: null) have no number to chart; they're listed as text
-  // below the chart so nothing ever renders "null", 0 or a percentage for them.
   const { counted, hidden } = useMemo(
     () => ({
       counted: rows.filter(isCounted),
@@ -238,11 +187,7 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
               aria-label={`${r.label}: ${statusText(r.status).message}`}
             >
               <RowHead>
-                <Typography
-                  variant="body2"
-                  color="text.primary"
-                  sx={{ minWidth: 0 }}
-                >
+                <Typography variant="body2" color="text.primary">
                   {r.label}
                 </Typography>
                 <StatusIcon status={r.status} />
@@ -262,20 +207,64 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
       <Legend>
         {footnotes.map((t) => (
           <Fragment key={t.status ?? "unknown"}>
-            <StatusIcon status={t.status} tooltip={false} />
+            <StatusIcon status={t.status} />
             <Typography variant="caption" color="text.secondary">
               <b>{t.short}:</b> {t.message}
             </Typography>
           </Fragment>
         ))}
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ gridColumn: "1 / -1" }}
-        >
-          {COUNTS_PRIVACY_NOTE}
-        </Typography>
+        <LegendNote>{COUNTS_PRIVACY_NOTE}</LegendNote>
       </Legend>
     </>
   );
 };
+
+export default function Demographics({
+  filteredSummary,
+  isLoading = false,
+  error = null,
+}: Props) {
+  const titleId = useId();
+  const totals = useMemo(
+    () => filteredSummary && cohortTotals(filteredSummary),
+    [filteredSummary],
+  );
+
+  return (
+    <PanelSection aria-labelledby={titleId} aria-busy={isLoading}>
+      <div>
+        <PanelTitle id={titleId}>Demographics</PanelTitle>
+        {totals && !error && (
+          <Typography variant="body2" color="text.secondary">
+            {[
+              totals.participants === null
+                ? statusText(totals.status).message
+                : `${formatCount(totals.participants, totals.approximate)} participants`,
+              totals.studies !== null && studiesText(totals.studies),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Typography>
+        )}
+      </div>
+
+      {error ? (
+        <Alert severity="error">Couldn't load demographics.</Alert>
+      ) : totals ? (
+        <Breakdown totals={totals} />
+      ) : isLoading ? (
+        <BarArea rows={SKELETON_BARS}>
+          <SkeletonRows
+            count={SKELETON_BARS}
+            height={BAR_THICKNESS}
+            label="Loading demographics"
+          />
+        </BarArea>
+      ) : filteredSummary === null ? (
+        <EmptyState description="No summary is available for this selection." />
+      ) : (
+        <EmptyState description="Include a concept to see its demographic breakdown." />
+      )}
+    </PanelSection>
+  );
+}

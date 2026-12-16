@@ -47,6 +47,5 @@ export const useCohortSummary = (
       return data?.search ?? null;
     },
     enabled: filter !== null,
-    placeholderData: (previous) => (filter === null ? undefined : previous),
   });
 };

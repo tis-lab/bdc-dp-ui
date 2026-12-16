@@ -72,14 +72,7 @@ export default function Refinement() {
         </PageColumn>
 
         <PageSide>
-          <PageOverview
-            aria-label="Cohort overview"
-            aria-busy={filteredSummary.isPlaceholderData}
-            sx={{
-              opacity: filteredSummary.isPlaceholderData ? 0.6 : 1,
-              transition: "opacity 150ms",
-            }}
-          >
+          <PageOverview aria-label="Cohort overview">
             <CohortSnapshot
               filteredSummary={filteredSummary.data}
               availableTotal={availableTotal.data ?? null}

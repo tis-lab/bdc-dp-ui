@@ -33,7 +33,7 @@ import { CohortSummaryResult } from "../../api/graphql/queries/cohortSummary";
 import StatusIcon from "./StatusIcon";
 
 // ----------------------------------------------------------------------
-const SKELETON_ROWS = 4;
+const SKELETON_ROWS = 2;
 
 const SLOTS: { slot: DemographicSlot; label: string }[] = [
   { slot: "sex", label: "Sex" },
@@ -48,9 +48,6 @@ export interface Props {
   isLoading?: boolean;
   error?: Error | null;
 }
-
-const BAR_THICKNESS = 10;
-const SKELETON_BARS = 3;
 
 type CountedRow = CategoryCount & { count: number };
 

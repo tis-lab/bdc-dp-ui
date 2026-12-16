@@ -39,7 +39,7 @@ export type Selection = "include" | "exclude";
 /** What a row without a value filter matches: any record, or none at all. */
 const PRESENCE_LABEL: Record<Selection, string> = {
   include: "Present",
-  exclude: "NOT Present or IS (Absent or null)",
+  exclude: "NOT Present",
 };
 
 export const NO_VALUE_FILTER = "Value filtering not available";

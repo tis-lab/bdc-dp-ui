@@ -294,9 +294,7 @@ describe("RangeFilterPanel", () => {
       await user.type(max(), "45");
 
       expect(applyButton()).toBeDisabled();
-      expect(message()).toHaveTextContent(
-        "Range must span at least 10 years.",
-      );
+      expect(message()).toHaveTextContent("Range must span at least 10 years.");
     });
 
     it("accepts a range exactly the minimum span", async () => {
@@ -317,6 +315,68 @@ describe("RangeFilterPanel", () => {
       );
 
       expect(applyButton()).toBeEnabled();
+    });
+  });
+
+  describe("the definition's own check", () => {
+    const withCheck = (check: RangeDef["check"]): RangeDef => ({
+      ...age,
+      check,
+    });
+
+    it("shows its message and keeps Apply disabled", async () => {
+      const { user } = setup({
+        def: withCheck(() => "Not allowed by policy."),
+      });
+      await user.type(min(), "40");
+      await user.type(max(), "75");
+
+      expect(applyButton()).toBeDisabled();
+      expect(message()).toHaveTextContent("Not allowed by policy.");
+    });
+
+    it("allows Apply when it has no objection", async () => {
+      const { user } = setup({ def: withCheck(() => null) });
+      await user.type(min(), "40");
+      await user.type(max(), "75");
+
+      expect(applyButton()).toBeEnabled();
+      expect(message()).toBeNull();
+    });
+
+    it("gets only the bound the comparison uses", async () => {
+      const check = jest.fn(() => null);
+      const { user } = setup({ def: withCheck(check) });
+      await user.click(opButton("At most (≤)"));
+      await user.type(
+        screen.getByRole("spinbutton", { name: "Maximum age" }),
+        "17",
+      );
+
+      expect(check).toHaveBeenLastCalledWith({
+        op: "lte",
+        min: null,
+        max: 17,
+      });
+    });
+
+    it("isn't asked while a field is still empty", async () => {
+      const check = jest.fn(() => "Not allowed by policy.");
+      const { user } = setup({ def: withCheck(check) });
+      await user.type(min(), "40");
+
+      expect(check).not.toHaveBeenCalled();
+      expect(message()).toBeNull();
+    });
+
+    it("comes after the panel's own rules", async () => {
+      const { user } = setup({
+        def: withCheck(() => "Not allowed by policy."),
+      });
+      await user.type(min(), "75");
+      await user.type(max(), "40");
+
+      expect(message()).toHaveTextContent("Max must be greater than min.");
     });
   });
 

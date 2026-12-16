@@ -324,14 +324,14 @@ describe("CohortBuilder", () => {
         query: COHORT_SUMMARY_QUERY,
         variables: {
           filter: {
-            condition: { concept: "HP:0000822", selection: "INCLUDE" },
+            condition: { concept: "HP:0000822" },
           },
           focus: ["HP:0000822"],
         },
       });
     });
 
-    it("sends an exclude as an EXCLUDE condition, with nothing to focus on", async () => {
+    it("sends an exclude as a condition wrapped in not, with nothing to focus on", async () => {
       const user = userEvent.setup();
       renderBuilder();
 
@@ -339,7 +339,7 @@ describe("CohortBuilder", () => {
 
       expect(await screen.findByText(n(940))).toBeInTheDocument();
       expect(summaryRequests().at(-1)?.variables).toEqual({
-        filter: { condition: { concept: "HP:0000822", selection: "EXCLUDE" } },
+        filter: { not: { condition: { concept: "HP:0000822" } } },
         focus: [],
       });
     });

@@ -1,9 +1,12 @@
 import { SearchItem } from "../api/graphql/queries/resolveTerms";
 import { SearchFilterInput } from "../api/graphql/schema";
-import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
+import {
+  refinementState,
+  ValueRefinementValue,
+} from "../components/Refinement/ValueRefinement";
 import { UNITS_BY_CONCEPT } from "../constants/measurementUnits";
 import { Criteria } from "./criteria";
-import { getSearchItemKey, sourceClassOf } from "./searchItem";
+import { getSearchItemKey, isMeasurement, sourceClassOf } from "./searchItem";
 
 // maps the UI's comparison operator names to the API's
 const OP = {
@@ -40,39 +43,47 @@ export const measurementNode = (
   r: ValueRefinementValue | undefined,
   units: string[],
 ): SearchFilterInput | null => {
-  const unit = r?.unit ?? (units.length === 1 ? units[0] : null);
-  if (!r || r.op == null || r.value == null || !unit) return null;
-  if (r.op === "between") {
-    if (r.upperValue == null || r.upperValue < r.value) return null;
+  if (!r || refinementState(r, units) !== "complete") return null;
+  const unit = r.unit ?? units[0];
+  const { op, value, upperValue } = r;
+  // Already ruled out by "complete"; repeated so TypeScript can narrow.
+  if (op == null || value == null || unit == null) return null;
+  if (op === "between") {
+    if (upperValue == null) return null;
     return {
-      measurement: {
-        concept,
-        operator: "BETWEEN",
-        value: r.value,
-        upperValue: r.upperValue,
-        unit,
-      },
+      measurement: { concept, operator: "BETWEEN", value, upperValue, unit },
     };
   }
-  return { measurement: { concept, operator: OP[r.op], value: r.value, unit } };
+  return { measurement: { concept, operator: OP[op], value, unit } };
 };
 
-// builds the filter for one selected concept
-export const criterionNode = (
+// builds the filter one concept matches, before inclusion or exclusion
+const matchNode = (
   item: SearchItem,
-  selection: "INCLUDE" | "EXCLUDE",
   refinement: ValueRefinementValue | undefined,
 ): SearchFilterInput | null => {
   const concept = conceptOf(item);
   const cls = sourceClassOf(item);
   if (cls === null) return null;
-  if (cls === "Condition") return { condition: { concept, selection } };
+  if (cls === "Condition") return { condition: { concept } };
 
   if (cls === "MeasurementObservation") {
     const numeric = measurementNode(concept, refinement, unitsFor(item));
-    if (numeric) return selection === "EXCLUDE" ? { not: numeric } : numeric;
+    if (numeric) return numeric;
   }
-  return { event: { sourceClass: cls, concept, selection } };
+  return { event: { sourceClass: cls, concept } };
+};
+
+// builds the filter for one selected concept; an exclusion is the match
+// wrapped in not, the same for every kind of concept
+export const criterionNode = (
+  item: SearchItem,
+  selection: "INCLUDE" | "EXCLUDE",
+  refinement: ValueRefinementValue | undefined,
+): SearchFilterInput | null => {
+  const node = matchNode(item, refinement);
+  if (node === null) return null;
+  return selection === "EXCLUDE" ? { not: node } : node;
 };
 
 // builds the entire SearchFilterInput to feed to search API
@@ -101,3 +112,18 @@ export const searchFilter = (
     ...nodes(criteria.exclude, "EXCLUDE"),
   ]);
 };
+
+// true while any measurement row is started but not finished, or invalid:
+// the summary waits rather than run a query that differs from the screen
+export const hasPendingRefinement = (
+  criteria: Criteria,
+  refinements: Record<string, ValueRefinementValue>,
+): boolean =>
+  [...criteria.include, ...criteria.exclude].some((item) => {
+    if (!isMeasurement(item)) return false;
+    const state = refinementState(
+      refinements[getSearchItemKey(item)],
+      unitsFor(item),
+    );
+    return state === "incomplete" || state === "invalid";
+  });

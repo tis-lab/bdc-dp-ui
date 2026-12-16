@@ -13,6 +13,7 @@ export type RangeDef = {
   hi: number;
   minSpan?: number;
   integer?: boolean;
+  check?: (v: RangeValue) => string | null;
 };
 
 // definition of a multi selection filter

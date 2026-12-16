@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  labelsOf,
-  RACE_OPTIONS,
-} from "../../constants/demographicOptions";
+import { labelsOf, RACE_OPTIONS } from "../../constants/demographicOptions";
 import AdditionalFilters from "./AdditionalFilters";
 import { FilterValues } from "../../utils/filters";
 
@@ -94,7 +91,7 @@ describe("AdditionalFilters", () => {
       );
       expect(screen.getByRole("spinbutton", { name: "Max" })).toHaveAttribute(
         "placeholder",
-        "120",
+        "90",
       );
       expect(screen.queryByRole("checkbox")).toBeNull();
     });

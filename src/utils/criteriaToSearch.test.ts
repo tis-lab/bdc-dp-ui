@@ -9,6 +9,7 @@ import {
   conceptOf,
   criterionNode,
   group,
+  hasPendingRefinement,
   measurementNode,
   searchFilter,
   unitsFor,
@@ -18,10 +19,7 @@ import { UNITS_BY_CONCEPT } from "../constants/measurementUnits";
 
 // ---------- Fixtures ----------
 
-const term = (
-  id: string,
-  category = "biolink:Disease",
-): SearchItem => ({
+const term = (id: string, category = "biolink:Disease"): SearchItem => ({
   __typename: "Term",
   id,
   label: id,
@@ -66,10 +64,10 @@ const criteriaOf = (overrides: Partial<Criteria> = {}): Criteria => ({
 });
 
 const included = (concept: string): SearchFilterInput => ({
-  condition: { concept, selection: "INCLUDE" },
+  condition: { concept },
 });
 const excluded = (concept: string): SearchFilterInput => ({
-  condition: { concept, selection: "EXCLUDE" },
+  not: { condition: { concept } },
 });
 
 // ---------- Helpers ----------
@@ -189,11 +187,10 @@ describe("measurementNode", () => {
 
   it("prefers the chosen unit", () => {
     expect(
-      measurementNode(
-        concept,
-        refined({ op: "gte", value: 5, unit: "g" }),
-        ["mg", "g"],
-      ),
+      measurementNode(concept, refined({ op: "gte", value: 5, unit: "g" }), [
+        "mg",
+        "g",
+      ]),
     ).toMatchObject({ measurement: { unit: "g" } });
   });
 
@@ -276,7 +273,7 @@ describe("measurementNode", () => {
 describe("criterionNode", () => {
   const complete = refined({ op: "gte", value: 30 });
 
-  it("sends a condition with its selection", () => {
+  it("sends an included condition as is, and an excluded one wrapped in not", () => {
     expect(criterionNode(diabetes, "INCLUDE", undefined)).toEqual(
       included("MONDO:0005148"),
     );
@@ -296,11 +293,35 @@ describe("criterionNode", () => {
       event: {
         sourceClass: "Procedure",
         concept: "bdc:angioplasty",
-        selection: "INCLUDE",
+      },
+    });
+  });
+  it("wraps an excluded event in not", () => {
+    expect(criterionNode(procedure, "EXCLUDE", undefined)).toEqual({
+      not: { event: { sourceClass: "Procedure", concept: "bdc:angioplasty" } },
+    });
+  });
+
+  it("wraps an excluded measurement without a value in not", () => {
+    expect(criterionNode(bmi, "EXCLUDE", undefined)).toEqual({
+      not: {
+        event: {
+          sourceClass: "MeasurementObservation",
+          concept: "OBA:2045455",
+        },
       },
     });
   });
 
+  it("never sends a selection field", () => {
+    const sent = JSON.stringify([
+      criterionNode(diabetes, "INCLUDE", undefined),
+      criterionNode(diabetes, "EXCLUDE", undefined),
+      criterionNode(procedure, "EXCLUDE", undefined),
+      criterionNode(bmi, "EXCLUDE", undefined),
+    ]);
+    expect(sent).not.toContain("selection");
+  });
   it("leaves out a concept whose class is unknown", () => {
     expect(criterionNode(unknownClass, "INCLUDE", undefined)).toBeNull();
   });
@@ -334,7 +355,6 @@ describe("criterionNode", () => {
       event: {
         sourceClass: "MeasurementObservation",
         concept: "OMOP:4154347",
-        selection: "INCLUDE",
       },
     };
     expect(
@@ -363,7 +383,6 @@ describe("criterionNode", () => {
       event: {
         sourceClass: "MeasurementObservation",
         concept: "OBA:2045455",
-        selection: "INCLUDE",
       },
     };
     expect(criterionNode(bmi, "INCLUDE", undefined)).toEqual(anyRecord);
@@ -464,7 +483,6 @@ describe("searchFilter", () => {
           event: {
             sourceClass: "MeasurementObservation",
             concept: "OBA:2045455",
-            selection: "INCLUDE",
           },
         },
         {
@@ -477,5 +495,49 @@ describe("searchFilter", () => {
         },
       ],
     });
+  });
+});
+
+describe("hasPendingRefinement", () => {
+  const key = getSearchItemKey;
+
+  it("is false when every measurement is empty or complete", () => {
+    expect(
+      hasPendingRefinement(criteriaOf({ include: [bmi, glucose] }), {
+        [key(glucose)]: refined({ op: "lt", value: 100 }),
+      }),
+    ).toBe(false);
+  });
+
+  it("is true for an invalid range", () => {
+    expect(
+      hasPendingRefinement(criteriaOf({ include: [bmi] }), {
+        [key(bmi)]: refined({ op: "between", value: 200, upperValue: 100 }),
+      }),
+    ).toBe(true);
+  });
+
+  it("is true for a half-filled row, in Exclude too", () => {
+    expect(
+      hasPendingRefinement(criteriaOf({ exclude: [bmi] }), {
+        [key(bmi)]: refined({ op: "gte" }),
+      }),
+    ).toBe(true);
+  });
+
+  it("ignores a refinement left on a concept that isn't a measurement", () => {
+    expect(
+      hasPendingRefinement(criteriaOf({ include: [diabetes] }), {
+        [key(diabetes)]: refined({ op: "gte" }),
+      }),
+    ).toBe(false);
+  });
+
+  it("ignores a refinement for a criterion that was removed", () => {
+    expect(
+      hasPendingRefinement(criteriaOf({ include: [glucose] }), {
+        [key(bmi)]: refined({ op: "gte" }),
+      }),
+    ).toBe(false);
   });
 });

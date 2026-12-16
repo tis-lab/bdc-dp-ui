@@ -287,7 +287,6 @@ describe("Refinement", () => {
             event: {
               sourceClass: "MeasurementObservation",
               concept: "OMOP:4154347",
-              selection: "INCLUDE",
             },
           }),
         { timeout: 2000 },
@@ -321,7 +320,6 @@ describe("Refinement", () => {
         event: {
           sourceClass: "MeasurementObservation",
           concept: "OBA:2045455",
-          selection: "INCLUDE",
         },
       });
     });
@@ -356,10 +354,7 @@ describe("Refinement", () => {
 
       await waitFor(() =>
         expect(lastFilter()).toEqual({
-          and: [
-            { condition: { concept: "HP:0000822", selection: "INCLUDE" } },
-            { sex: ["FEMALE"] },
-          ],
+          and: [{ condition: { concept: "HP:0000822" } }, { sex: ["FEMALE"] }],
         }),
       );
     });
@@ -394,7 +389,7 @@ describe("Refinement", () => {
         query: COHORT_SUMMARY_QUERY,
         variables: {
           filter: {
-            condition: { concept: "HP:0000822", selection: "INCLUDE" },
+            condition: { concept: "HP:0000822" },
           },
           focus: ["HP:0000822"],
         },

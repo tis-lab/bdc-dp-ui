@@ -18,6 +18,7 @@ import {
   isMultiValue,
   isRangeValue,
 } from "../../utils/filters";
+import { ageRangeError } from "../../utils/filtersToSearch";
 
 // static filter definitions, pending middleware to feed in options
 const FILTER_DEFINITIONS: FilterDef[] = [
@@ -27,9 +28,10 @@ const FILTER_DEFINITIONS: FilterDef[] = [
     label: "Age",
     unit: "years",
     lo: 0,
-    hi: 120,
+    hi: 90,
     minSpan: 10,
     integer: true,
+    check: ageRangeError,
   },
   { key: "sex", kind: "multi", label: "Sex", options: labelsOf(SEX_OPTIONS) },
   {

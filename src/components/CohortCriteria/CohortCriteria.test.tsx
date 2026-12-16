@@ -353,9 +353,7 @@ describe("CohortCriteria", () => {
         within(section("Include")).getByText("Present"),
       ).toBeInTheDocument();
       expect(
-        within(section("Exclude")).getByText(
-          "NOT Present or IS (Absent or null)",
-        ),
+        within(section("Exclude")).getByText("NOT Present"),
       ).toBeInTheDocument();
       expect(within(section("Exclude")).queryByText("Present")).toBeNull();
     });

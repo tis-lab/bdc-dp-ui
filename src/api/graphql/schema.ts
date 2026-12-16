@@ -162,7 +162,6 @@ export interface SummaryFacets {
 
 export interface SearchConditionInput {
   concept: string;
-  selection?: SearchSelection | null;
   status?: SearchStatus | null;
   relationship?: SummaryConditionRelationship | null;
 }
@@ -170,7 +169,6 @@ export interface SearchConditionInput {
 export interface SearchEventInput {
   sourceClass: SearchClass;
   concept: string;
-  selection?: SearchSelection | null;
 }
 
 export type SearchMeasurementInput = {

@@ -63,7 +63,13 @@ export default function RangeFilterPanel({
       if (def.minSpan && hi - lo < def.minSpan)
         return `Range must span at least ${def.minSpan} ${def.unit}.`;
     }
-    return null;
+    return (
+      def.check?.({
+        op,
+        min: needMin ? lo : null,
+        max: needMax ? hi : null,
+      }) ?? null
+    );
   };
 
   const error = validate();

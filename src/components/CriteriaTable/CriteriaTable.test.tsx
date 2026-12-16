@@ -210,9 +210,7 @@ describe("CriteriaTable", () => {
       renderTable({ items: [item()], selection: "exclude" });
       const row = rowFor(label);
 
-      expect(
-        within(row).getByText("NOT Present or IS (Absent or null)"),
-      ).toBeInTheDocument();
+      expect(within(row).getByText("NOT Present")).toBeInTheDocument();
       expect(within(row).queryByText("Present")).toBeNull();
     });
 

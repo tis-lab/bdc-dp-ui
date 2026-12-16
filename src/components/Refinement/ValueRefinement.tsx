@@ -33,6 +33,26 @@ const toNumber = (s: string): number | null =>
 export const hasRefinementInput = (r: ValueRefinementValue): boolean =>
   r.op != null || r.value != null || r.upperValue != null || r.unit != null;
 
+export type RefinementState = "empty" | "incomplete" | "invalid" | "complete";
+
+export const refinementState = (
+  r: ValueRefinementValue | undefined,
+  units: string[],
+): RefinementState => {
+  if (!r || !hasRefinementInput(r)) return "empty";
+  if (
+    r.op === "between" &&
+    r.value != null &&
+    r.upperValue != null &&
+    r.upperValue < r.value
+  )
+    return "invalid";
+  const unit = r.unit ?? (units.length === 1 ? units[0] : null);
+  if (r.op == null || r.value == null || unit == null) return "incomplete";
+  if (r.op === "between" && r.upperValue == null) return "incomplete";
+  return "complete";
+};
+
 // ----------------------------------------------------------------------
 
 /** Each field fills its container, e.g. a table cell. */
@@ -81,11 +101,7 @@ export function OperatorField({ value, onChange }: FieldProps) {
 
 export function ValueField({ value, onChange }: FieldProps) {
   const between = value.op === "between";
-  const invalidRange =
-    between &&
-    value.value != null &&
-    value.upperValue != null &&
-    value.upperValue < value.value;
+  const invalidRange = refinementState(value, []) === "invalid";
 
   return (
     <Stack direction="row" spacing={1} alignItems="center">

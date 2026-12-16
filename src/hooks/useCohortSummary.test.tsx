@@ -7,7 +7,10 @@ import { AUTH_ENDPOINT, createWrapper } from "../test/createWrapper";
 import type { Criteria } from "../utils/criteria";
 import type { FilterValues } from "../utils/filters";
 import { getSearchItemKey } from "../utils/searchItem";
-import { DEFAULT_VALUE_REFINEMENT } from "../components/Refinement/ValueRefinement";
+import {
+  DEFAULT_VALUE_REFINEMENT,
+  ValueRefinementValue,
+} from "../components/Refinement/ValueRefinement";
 import { summaryOf } from "../test/fixtures";
 
 let client: QueryClient;
@@ -39,11 +42,13 @@ const none: Criteria = { include: [], exclude: [], match: "all" };
 const t2d: Criteria = { include: [diabetes], exclude: [], match: "all" };
 
 const included = (concept: string) => ({
-  condition: { concept, selection: "INCLUDE" },
+  condition: { concept },
 });
 const excluded = (concept: string) => ({
-  condition: { concept, selection: "EXCLUDE" },
+  not: { condition: { concept } },
 });
+
+type Refinements = Record<string, ValueRefinementValue>;
 
 /** A response shaped exactly like COHORT_SUMMARY_QUERY's result. */
 const summary = summaryOf();
@@ -342,6 +347,102 @@ describe("useCohortSummary", () => {
 
       expect(result.current.isSuccess).toBe(true);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("holds the query and keeps the last result while a range is invalid", async () => {
+      const fetchSpy = mockResponse({ data: { search: summary } });
+      const withGlucose: Criteria = { ...none, include: [glucose] };
+      const valid: Refinements = {
+        [getSearchItemKey(glucose)]: {
+          ...DEFAULT_VALUE_REFINEMENT,
+          op: "lt",
+          value: 100,
+        },
+      };
+      const invalid: Refinements = {
+        [getSearchItemKey(glucose)]: {
+          ...DEFAULT_VALUE_REFINEMENT,
+          op: "between",
+          value: 200,
+          upperValue: 100,
+        },
+      };
+      const { result, rerender } = renderHook(
+        ({ refinements }: { refinements: Refinements }) =>
+          useCohortSummary(withGlucose, {}, refinements),
+        { wrapper, initialProps: { refinements: valid } },
+      );
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      rerender({ refinements: invalid });
+
+      expect(result.current.onHold).toBe(true);
+      expect(result.current.data).toEqual(summary);
+      expect(result.current.isLoading).toBe(false);
+      // Give a stray request time to show up before asserting there was none.
+      await new Promise((r) => setTimeout(r, 50));
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("doesn't show a cached 'has any record' result while on hold", async () => {
+      const fetchSpy = mockResponse({ data: { search: summary } });
+      const withGlucose: Criteria = { ...none, include: [glucose] };
+      const { result, rerender } = renderHook(
+        ({ refinements }: { refinements: Refinements }) =>
+          useCohortSummary(withGlucose, {}, refinements),
+        { wrapper, initialProps: { refinements: {} as Refinements } },
+      );
+      // The empty row runs "has any record" and caches it.
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      // An operator with no value would fall back to that same cached filter.
+      rerender({
+        refinements: {
+          [getSearchItemKey(glucose)]: {
+            ...DEFAULT_VALUE_REFINEMENT,
+            op: "gt",
+          },
+        },
+      });
+
+      // Still the previous result, flagged as held, not re-read as current.
+      expect(result.current.onHold).toBe(true);
+      expect(result.current.isPlaceholderData).toBe(true);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks again once the range is fixed", async () => {
+      const fetchSpy = mockResponse({ data: { search: summary } });
+      const withGlucose: Criteria = { ...none, include: [glucose] };
+      const between = (value: number, upperValue: number): Refinements => ({
+        [getSearchItemKey(glucose)]: {
+          ...DEFAULT_VALUE_REFINEMENT,
+          op: "between",
+          value,
+          upperValue,
+        },
+      });
+      const { result, rerender } = renderHook(
+        ({ refinements }: { refinements: Refinements }) =>
+          useCohortSummary(withGlucose, {}, refinements),
+        { wrapper, initialProps: { refinements: between(200, 100) } },
+      );
+      expect(result.current.onHold).toBe(true);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      rerender({ refinements: between(100, 200) });
+
+      await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      expect(result.current.onHold).toBe(false);
+      expect(sentBody(fetchSpy).variables.filter).toEqual({
+        measurement: {
+          concept: "OMOP:4156660",
+          operator: "BETWEEN",
+          value: 100,
+          upperValue: 200,
+          unit: "mg/dL",
+        },
+      });
     });
 
     it("keeps nothing once every criterion is removed", async () => {

@@ -11,7 +11,12 @@ import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
 import { filtersToSearch } from "../utils/filtersToSearch";
 import { FilterValues } from "../utils/filters";
 import { Criteria } from "../utils/criteria";
-import { conceptOf, group, searchFilter } from "../utils/criteriaToSearch";
+import {
+  conceptOf,
+  group,
+  hasPendingRefinement,
+  searchFilter,
+} from "../utils/criteriaToSearch";
 
 export const useCohortSummary = (
   criteria: Criteria,
@@ -31,8 +36,10 @@ export const useCohortSummary = (
     .sort()
     .slice(0, 20);
 
-  return useQuery({
-    queryKey: ["cohortSummary", endpoint, filter, focus],
+  const onHold = hasPendingRefinement(criteria, refinements);
+
+  const result = useQuery({
+    queryKey: ["cohortSummary", endpoint, onHold ? "on-hold" : filter, focus],
     queryFn: async ({ signal }) => {
       const data = await graphqlRequest<
         CohortSummaryData,
@@ -46,6 +53,9 @@ export const useCohortSummary = (
       });
       return data?.search ?? null;
     },
-    enabled: filter !== null,
+    enabled: filter !== null && !onHold,
+    placeholderData: (previous) => (onHold ? previous : undefined),
   });
+
+  return { ...result, onHold };
 };

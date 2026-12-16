@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import CriteriaTable from "./CriteriaTable";
+import CriteriaTable, { NO_VALUE_FILTER } from "./CriteriaTable";
 import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
 import {
   DEFAULT_VALUE_REFINEMENT,
@@ -28,11 +28,7 @@ const term = (
 const hypertension = term("HP:0000822", "Hypertension");
 
 /** One unit: mg/dL. */
-const glucose = term(
-  "OMOP:4156660",
-  "Glucose",
-  "biolink:ClinicalMeasurement",
-);
+const glucose = term("OMOP:4156660", "Glucose", "biolink:ClinicalMeasurement");
 
 /** The same CURIE as glucose, as a BDC concept. */
 const glucoseBdc: SearchItem = {
@@ -160,15 +156,72 @@ describe("CriteriaTable", () => {
       expect(options).toEqual(["mg/g{creat}", "mg/g"]);
     });
 
-    it("explains when a measurement has no units to filter by", () => {
+    it("marks a measurement with no units as present only", () => {
       renderTable({ items: [systolicBp] });
       const row = rowFor("Systolic");
 
+      expect(within(row).getByText("Present")).toBeInTheDocument();
       expect(
-        within(row).getByText("Present (value filtering not available)"),
+        within(row).getByRole("img", { name: NO_VALUE_FILTER }),
       ).toBeInTheDocument();
       expect(comparisonIn(row)).toBeNull();
       expect(valueIn(row)).toBeNull();
+    });
+
+    it("explains the missing value filter in a tooltip", async () => {
+      const { user } = renderTable({ items: [systolicBp] });
+      const icon = within(rowFor("Systolic")).getByRole("img", {
+        name: NO_VALUE_FILTER,
+      });
+
+      // Focusable, so keyboard users can open the tooltip too.
+      expect(icon).toHaveAttribute("tabindex", "0");
+      await user.hover(icon);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        /can only be matched by whether it was recorded/,
+      );
+    });
+
+    it.each([
+      ["a condition", () => hypertension, "Hypertension"],
+      ["a measurement with units", () => glucose, "Glucose"],
+    ])("shows no value-filter icon for %s", (_, item, label) => {
+      renderTable({ items: [item()] });
+
+      expect(
+        within(rowFor(label)).queryByRole("img", { name: NO_VALUE_FILTER }),
+      ).toBeNull();
+    });
+  });
+
+  describe("presence wording", () => {
+    it("defaults to the include wording", () => {
+      renderTable({ items: [hypertension] });
+
+      expect(
+        within(rowFor("Hypertension")).getByText("Present"),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ["a condition", () => hypertension, "Hypertension"],
+      ["a measurement with no units", () => systolicBp, "Systolic"],
+    ])("words %s in the Exclude section as absent", (_, item, label) => {
+      renderTable({ items: [item()], selection: "exclude" });
+      const row = rowFor(label);
+
+      expect(
+        within(row).getByText("NOT Present or IS (Absent or null)"),
+      ).toBeInTheDocument();
+      expect(within(row).queryByText("Present")).toBeNull();
+    });
+
+    it("keeps the value fields for an excluded measurement with units", () => {
+      renderTable({ items: [glucose], selection: "exclude" });
+      const row = rowFor("Glucose");
+
+      expect(comparisonIn(row)).toBeInTheDocument();
+      expect(valueIn(row)).toBeInTheDocument();
     });
   });
 
@@ -184,7 +237,9 @@ describe("CriteriaTable", () => {
     it("looks up each row's value by item key, not by code", () => {
       // glucose and glucoseBdc share the code OMOP:4156660
       renderTable({
-        refinements: { [getSearchItemKey(glucoseBdc)]: refined({ value: 120 }) },
+        refinements: {
+          [getSearchItemKey(glucoseBdc)]: refined({ value: 120 }),
+        },
       });
 
       expect(valueIn(rowFor("Glucose"))).toHaveValue(null);
@@ -261,7 +316,11 @@ describe("CriteriaTable", () => {
     it("offers Remove for every kind of criterion", () => {
       renderTable({ items: [hypertension, glucose, systolicBp] });
 
-      for (const label of ["Hypertension", "Glucose", "Systolic blood pressure"]) {
+      for (const label of [
+        "Hypertension",
+        "Glucose",
+        "Systolic blood pressure",
+      ]) {
         expect(
           screen.getByRole("button", { name: `Remove ${label}` }),
         ).toBeInTheDocument();

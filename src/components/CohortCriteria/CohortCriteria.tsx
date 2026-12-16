@@ -76,6 +76,7 @@ export default function CohortCriteria({
             showRefinement={showRefinement}
             refinements={refinements}
             onRefinementChange={onRefinementChange}
+            selection="include"
           >
             {criteria.include.length > 1 && (
               <MatchRow>
@@ -106,6 +107,7 @@ export default function CohortCriteria({
             showRefinement={showRefinement}
             refinements={refinements}
             onRefinementChange={onRefinementChange}
+            selection="exclude"
           />
         </Sections>
       )}

@@ -1,5 +1,5 @@
 import { MenuItem, Stack, TextField, Typography } from "@mui/material";
-import { NUMBER_FIELD_SX } from "./ValueRefinement.styles";
+import { NumberField, RangeAnd } from "./ValueRefinement.styles";
 
 export type ValueOp = "eq" | "gt" | "gte" | "lt" | "lte" | "between";
 export type ValueRefinementValue = {
@@ -89,7 +89,7 @@ export function ValueField({ value, onChange }: FieldProps) {
 
   return (
     <Stack direction="row" spacing={1} alignItems="center">
-      <TextField
+      <NumberField
         size="small"
         type="number"
         placeholder={between ? "Min" : "Enter value"}
@@ -104,14 +104,13 @@ export function ValueField({ value, onChange }: FieldProps) {
             step: "any",
           },
         }}
-        sx={NUMBER_FIELD_SX}
       />
       {between && (
         <>
-          <Typography variant="body2" color="text.secondary" aria-hidden>
+          <RangeAnd variant="body2" color="text.secondary" aria-hidden>
             and
-          </Typography>
-          <TextField
+          </RangeAnd>
+          <NumberField
             size="small"
             type="number"
             placeholder="Max"
@@ -124,7 +123,6 @@ export function ValueField({ value, onChange }: FieldProps) {
             slotProps={{
               htmlInput: { "aria-label": "Maximum value", step: "any" },
             }}
-            sx={NUMBER_FIELD_SX}
           />
         </>
       )}

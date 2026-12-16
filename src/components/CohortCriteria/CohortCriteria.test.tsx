@@ -330,13 +330,34 @@ describe("CohortCriteria", () => {
       ).toBeInTheDocument();
     });
 
-    it("explains when a measurement has no units to filter by", () => {
+    it("marks a measurement with no units as present only", () => {
       setup(criteriaOf({ include: [systolicBp] }), { showRefinement: true });
 
       expect(valueInputs()).toHaveLength(0);
       expect(
-        screen.getByText("Present (value filtering not available)"),
+        within(section("Include")).getByText("Present"),
       ).toBeInTheDocument();
+      expect(
+        within(section("Include")).getByRole("img", {
+          name: "Value filtering not available",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("words each section's criteria by whether they include or exclude", () => {
+      setup(criteriaOf({ include: [hypertension], exclude: [smoking] }), {
+        showRefinement: true,
+      });
+
+      expect(
+        within(section("Include")).getByText("Present"),
+      ).toBeInTheDocument();
+      expect(
+        within(section("Exclude")).getByText(
+          "NOT Present or IS (Absent or null)",
+        ),
+      ).toBeInTheDocument();
+      expect(within(section("Exclude")).queryByText("Present")).toBeNull();
     });
 
     it("starts empty when a measurement has no saved refinement", () => {

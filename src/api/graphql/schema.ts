@@ -209,6 +209,6 @@ export interface SummaryResponse extends Counted {
   suppressed_study_count: number | null;
   studies: StudySummary[];
   terms: TermDictionary;
-  research_studies: ResearchStudy[];
+  research_studies: ResearchStudy[] | null;
   summary: SummaryFacets;
 }

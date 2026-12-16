@@ -35,6 +35,7 @@ describe("CriteriaSection", () => {
         emptyText="No inclusion criteria added"
         items={[]}
         onRemove={jest.fn()}
+        selection="include"
       />,
     );
 
@@ -52,6 +53,7 @@ describe("CriteriaSection", () => {
         title="Include"
         items={[hypertension, systolicBp]}
         onRemove={jest.fn()}
+        selection="include"
       />,
     );
 
@@ -70,6 +72,7 @@ describe("CriteriaSection", () => {
         emptyText="No criteria added"
         items={[hypertension]}
         onRemove={jest.fn()}
+        selection="include"
       />,
     );
 
@@ -87,6 +90,7 @@ describe("CriteriaSection", () => {
         title="Exclude"
         items={[hypertension, systolicBp]}
         onRemove={onRemove}
+        selection="exclude"
       />,
     );
 
@@ -103,6 +107,7 @@ describe("CriteriaSection", () => {
         emptyText="No criteria added"
         items={[hypertension]}
         onRemove={jest.fn()}
+        selection="include"
       >
         <button type="button">Match all</button>
       </CriteriaSection>,
@@ -149,6 +154,7 @@ describe("CriteriaSection", () => {
           emptyText="No criteria added"
           items={[glucose, glucoseBdc]}
           onRemove={jest.fn()}
+          selection="include"
           {...props}
         />,
       );

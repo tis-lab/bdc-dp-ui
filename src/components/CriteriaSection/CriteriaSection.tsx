@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { Chip, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ConceptCard from "../ConceptCard";
-import CriteriaTable from "../CriteriaTable";
+import CriteriaTable, { Selection } from "../CriteriaTable";
 import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
 import {
   CriteriaList,
@@ -28,6 +28,7 @@ export interface Props {
   showRefinement?: boolean;
   refinements?: Record<string, ValueRefinementValue>;
   onRefinementChange?: (item: SearchItem, next: ValueRefinementValue) => void;
+  selection: Selection;
 }
 
 // ----------------------------------------------------------------------
@@ -41,6 +42,7 @@ export default function CriteriaSection({
   showRefinement = false,
   refinements,
   onRefinementChange,
+  selection,
 }: Props) {
   const titleId = useId();
 
@@ -71,6 +73,7 @@ export default function CriteriaSection({
             onRemove={onRemove}
             refinements={refinements}
             onRefinementChange={onRefinementChange}
+            selection={selection}
           />
         )}
       </RefinementSectionRoot>

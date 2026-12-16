@@ -1,6 +1,5 @@
 import {
   IconButton,
-  Table,
   TableBody,
   TableContainer,
   TableHead,
@@ -21,17 +20,29 @@ import {
 } from "../Refinement/ValueRefinement";
 import {
   ActionCell,
+  ClearSlot,
   ConceptCell,
+  CriteriaTableRoot,
   HeadCell,
+  NoValueFilterIcon,
   OperatorCell,
+  Presence,
   UnitCell,
   ValueCell,
 } from "./CriteriaTable.styles";
-import { Clear } from "@mui/icons-material";
+import { Clear, FilterAltOffOutlined } from "@mui/icons-material";
 import { getSearchItemKey, isMeasurement } from "../../utils/searchItem";
 import { unitsFor } from "../../utils/criteriaToSearch";
 
-// Static until the middleware provides units per concept
+export type Selection = "include" | "exclude";
+
+/** What a row without a value filter matches: any record, or none at all. */
+const PRESENCE_LABEL: Record<Selection, string> = {
+  include: "Present",
+  exclude: "NOT Present or IS (Absent or null)",
+};
+
+export const NO_VALUE_FILTER = "Value filtering not available";
 
 // ----------------------------------------------------------------------
 
@@ -40,26 +51,57 @@ export interface Props {
   onRemove: (item: SearchItem) => void;
   refinements?: Record<string, ValueRefinementValue>;
   onRefinementChange: (item: SearchItem, next: ValueRefinementValue) => void;
+  selection?: Selection;
 }
 
 // ----------------------------------------------------------------------
+
+function PresenceCell({
+  selection,
+  noValueFilter = false,
+}: {
+  selection: Selection;
+  noValueFilter?: boolean;
+}) {
+  return (
+    <OperatorCell colSpan={3}>
+      <Presence>
+        <Typography variant="body2" color="text.secondary">
+          {PRESENCE_LABEL[selection]}
+        </Typography>
+        {noValueFilter && (
+          <Tooltip title="This measurement has no units, so it can only be matched by whether it was recorded.">
+            <NoValueFilterIcon
+              tabIndex={0}
+              role="img"
+              aria-label={NO_VALUE_FILTER}
+            >
+              <FilterAltOffOutlined fontSize="small" aria-hidden />
+            </NoValueFilterIcon>
+          </Tooltip>
+        )}
+      </Presence>
+    </OperatorCell>
+  );
+}
 
 export default function CriteriaTable({
   items,
   onRemove,
   refinements,
   onRefinementChange,
+  selection = "include",
 }: Props) {
   return (
     <TableContainer>
-      <Table size="small">
+      <CriteriaTableRoot size="small">
         <TableHead>
           <TableRow>
-            <HeadCell>Concept</HeadCell>
-            <HeadCell>Operator</HeadCell>
-            <HeadCell>Value</HeadCell>
-            <HeadCell>Unit</HeadCell>
-            <HeadCell aria-label="Actions" />
+            <HeadCell column="concept">Concept</HeadCell>
+            <HeadCell column="operator">Operator</HeadCell>
+            <HeadCell column="value">Value</HeadCell>
+            <HeadCell column="unit">Unit</HeadCell>
+            <HeadCell column="actions" aria-label="Actions" />
           </TableRow>
         </TableHead>
         <TableBody>
@@ -96,29 +138,15 @@ export default function CriteriaTable({
                       </UnitCell>
                     </>
                   ) : (
-                    <OperatorCell colSpan={3}>
-                      <Typography variant="body2" color="text.secondary">
-                        Present (value filtering not available)
-                      </Typography>
-                    </OperatorCell>
+                    <PresenceCell selection={selection} noValueFilter />
                   )
                 ) : (
-                  <OperatorCell colSpan={3}>
-                    <Typography variant="body2" color="text.secondary">
-                      Present
-                    </Typography>
-                  </OperatorCell>
+                  <PresenceCell selection={selection} />
                 )}
                 <ActionCell>
                   {isMeasurement(item) && (
                     <Tooltip title="Clear values">
-                      <span
-                        style={{
-                          visibility: hasRefinementInput(value)
-                            ? "visible"
-                            : "hidden",
-                        }}
-                      >
+                      <ClearSlot visible={hasRefinementInput(value)}>
                         <IconButton
                           size="small"
                           aria-label={`Clear values for ${view.label}`}
@@ -126,7 +154,7 @@ export default function CriteriaTable({
                         >
                           <Clear fontSize="small" />
                         </IconButton>
-                      </span>
+                      </ClearSlot>
                     </Tooltip>
                   )}
                   <Tooltip title="Remove">
@@ -143,7 +171,7 @@ export default function CriteriaTable({
             );
           })}
         </TableBody>
-      </Table>
+      </CriteriaTableRoot>
     </TableContainer>
   );
 }

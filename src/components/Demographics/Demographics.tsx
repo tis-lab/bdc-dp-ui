@@ -13,7 +13,7 @@ import {
   type DemographicSlot,
 } from "../../utils/summary";
 import EmptyState from "../EmptyState";
-import { SkeletonRows } from "../LoadingSkeleton";
+import { MutedSkeleton } from "../LoadingSkeleton";
 import { PanelSection, PanelTitle } from "../Panel/Panel.styles";
 import {
   BAR,
@@ -33,6 +33,7 @@ import { CohortSummaryResult } from "../../api/graphql/queries/cohortSummary";
 import StatusIcon from "./StatusIcon";
 
 // ----------------------------------------------------------------------
+const SKELETON_ROWS = 4;
 
 const SLOTS: { slot: DemographicSlot; label: string }[] = [
   { slot: "sex", label: "Sex" },
@@ -219,6 +220,30 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
   );
 };
 
+const DemographicsSkeleton = () => (
+  <>
+    <Tabs value="sex" variant="fullWidth">
+      {SLOTS.map((s) => (
+        <Tab key={s.slot} value={s.slot} label={s.label} disabled />
+      ))}
+    </Tabs>
+    <RowsWrap role="progressbar" aria-label="Loading demographics">
+      {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+        <HiddenRow key={i}>
+          <RowHead>
+            <MutedSkeleton variant="text" width="45%" height={LINE} />
+            <MutedSkeleton variant="text" width={72} height={LINE} />
+          </RowHead>
+          <MutedSkeleton variant="rounded" height={BAR} />
+        </HiddenRow>
+      ))}
+    </RowsWrap>
+    <Legend>
+      <LegendNote>{COUNTS_PRIVACY_NOTE}</LegendNote>
+    </Legend>
+  </>
+);
+
 export default function Demographics({
   filteredSummary,
   isLoading = false,
@@ -246,6 +271,7 @@ export default function Demographics({
               .join(" · ")}
           </Typography>
         )}
+        {!totals && isLoading && <MutedSkeleton variant="text" width="55%" />}
       </div>
 
       {error ? (
@@ -253,13 +279,7 @@ export default function Demographics({
       ) : totals ? (
         <Breakdown totals={totals} />
       ) : isLoading ? (
-        <BarArea rows={SKELETON_BARS}>
-          <SkeletonRows
-            count={SKELETON_BARS}
-            height={BAR_THICKNESS}
-            label="Loading demographics"
-          />
-        </BarArea>
+        <DemographicsSkeleton />
       ) : filteredSummary === null ? (
         <EmptyState description="No summary is available for this selection." />
       ) : (

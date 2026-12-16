@@ -96,6 +96,9 @@ export default function CohortSnapshot({
             Based on current cohort
           </Typography>
         )}
+        {!filteredSummary && isLoading && (
+          <MutedSkeleton variant="text" width="45%" />
+        )}
       </div>
 
       {error ? (
@@ -104,15 +107,23 @@ export default function CohortSnapshot({
           {error.message}
         </Alert>
       ) : isLoading ? (
-        <Donut role="progressbar" aria-label="Loading cohort snapshot">
-          <DonutCenter>
-            <MutedSkeleton
-              variant="circular"
-              width={DONUT_SIZE}
-              height={DONUT_SIZE}
-            />
-          </DonutCenter>
-        </Donut>
+        <>
+          <Donut role="progressbar" aria-label="Loading cohort snapshot">
+            <DonutCenter>
+              <MutedSkeleton
+                variant="circular"
+                width={DONUT_SIZE}
+                height={DONUT_SIZE}
+              />
+            </DonutCenter>
+          </Donut>
+          <SnapshotFooter>
+            <MutedSkeleton variant="text" width={80} />
+          </SnapshotFooter>
+          <Typography variant="caption" color="text.secondary" textAlign="left">
+            {COUNTS_PRIVACY_NOTE}
+          </Typography>
+        </>
       ) : (
         <>
           <Donut>
@@ -167,7 +178,11 @@ export default function CohortSnapshot({
               </Typography>
             )}
             {totals && (
-              <Typography variant="caption" color="text.secondary">
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                textAlign="left"
+              >
                 {COUNTS_PRIVACY_NOTE}
               </Typography>
             )}

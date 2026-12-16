@@ -165,6 +165,7 @@ export default function ConceptSearch({
                       isFirst={i === 0}
                       isLast={i === searchItems.length - 1}
                       actions={resultActions(c)}
+                      inset
                     />
                   ))
                 )}

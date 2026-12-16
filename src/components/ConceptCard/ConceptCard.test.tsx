@@ -346,6 +346,38 @@ describe("ConceptCard", () => {
 
       expect(getDetailsButton()).toHaveAttribute("aria-expanded", "false");
     });
+    it("renders an icon action as a button named by its label", async () => {
+      const user = userEvent.setup();
+      const onRemove = jest.fn();
+      renderCard({
+        actions: [
+          {
+            label: "Remove",
+            icon: <span data-testid="remove-icon" />,
+            onClick: onRemove,
+          },
+        ],
+      });
+
+      const button = screen.getByRole("button", { name: "Remove" });
+      expect(button).toContainElement(screen.getByTestId("remove-icon"));
+      expect(button).not.toHaveTextContent("Remove");
+
+      await user.click(button);
+      expect(onRemove).toHaveBeenCalledWith(asthma);
+    });
+
+    it("marks a selected action as pressed", () => {
+      renderCard({
+        actions: [
+          { label: "+ Include", onClick: jest.fn(), selected: true },
+          { label: "+ Exclude", onClick: jest.fn() },
+        ],
+      });
+
+      expect(getIncludeButton()).toHaveAttribute("aria-pressed", "true");
+      expect(getExcludeButton()).not.toHaveAttribute("aria-pressed", "true");
+    });
   });
 
   describe("compact", () => {

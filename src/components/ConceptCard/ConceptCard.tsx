@@ -46,6 +46,7 @@ export interface Props {
   actions?: ConceptAction[];
   /** Name and code only, for concepts already picked. */
   compact?: boolean;
+  inset?: boolean;
 }
 
 /* Normalizes both search item types into the fields the card renders. */
@@ -58,7 +59,7 @@ interface CardView {
   variableNames: string[];
 }
 
-function toCardView(item: SearchItem): CardView {
+export function toCardView(item: SearchItem): CardView {
   if (item.__typename === "BdcConcept") {
     return {
       id: item.conceptType,
@@ -88,13 +89,19 @@ export default function ConceptCard({
   isLast,
   actions = [],
   compact = false,
+  inset = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const view = toCardView(concept);
 
   return (
-    <ConceptCardRoot variant="outlined" isFirst={isFirst} isLast={isLast}>
+    <ConceptCardRoot
+      variant="outlined"
+      isFirst={isFirst}
+      isLast={isLast}
+      inset={inset}
+    >
       <ConceptCardBody compact={compact}>
         <ConceptCardLayout>
           <ConceptCardMain>
@@ -125,7 +132,7 @@ export default function ConceptCard({
             </Stack>
 
             <Typography component="p" variant="caption" color="text.secondary">
-              {view.id} {/*· x studies */}
+              {view.id}
             </Typography>
 
             {!compact && (

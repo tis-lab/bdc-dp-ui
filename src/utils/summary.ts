@@ -26,6 +26,8 @@ export interface CohortTotals {
 export interface StatusText {
   mark: string;
   message: string;
+  short: string;
+  tone: "warning" | "neutral";
 }
 
 // the footnote under the counts in both panels
@@ -36,16 +38,30 @@ export const COUNTS_PRIVACY_NOTE =
 const STATUS_TEXT: Record<Exclude<CountStatus, "REPORTED">, StatusText> = {
   BELOW_MIN_COUNT: {
     mark: "*",
+    short: "Low count",
+    tone: "warning",
     message: "Below reporting threshold (possibly zero)",
   },
   WITHHELD: {
     mark: "—",
+    short: "Withheld",
+    tone: "neutral",
     message: "Count withheld to protect confidentiality",
   },
-  LISTED: { mark: "†", message: "Included; count not reported" },
+  LISTED: {
+    mark: "†",
+    short: "Not reported",
+    tone: "neutral",
+    message: "Included; count not reported",
+  },
 };
 
-const UNKNOWN_STATUS: StatusText = { mark: "?", message: "Not available" };
+const UNKNOWN_STATUS: StatusText = {
+  mark: "?",
+  short: "Not available",
+  tone: "neutral",
+  message: "Not available",
+};
 
 // returns the mark and message for an unreported count
 export const statusText = (status: CountStatus | null): StatusText =>
@@ -76,10 +92,13 @@ const studyCount = (summary: CohortSummaryResult): number | null =>
     ? null
     : summary.studies.length + (summary.suppressed_study_count ?? 0);
 
+const codeLabel = (code: string) =>
+  /^OMOP:\d+$/i.test(code) ? `Unmapped (${code})` : enumToLabel(code);
+
 // returns a readable text for a
 const valueLabel = (v: DemographyValue): string => {
   const codes = v.sex ? [v.sex] : v.ethnicity ? [v.ethnicity] : (v.race ?? []);
-  return codes.map(enumToLabel).join(", ") || v.id;
+  return codes.map(codeLabel).join(", ") || v.id;
 };
 
 /**

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useState } from "react";
 import { Alert, Tab, Tabs, Typography, useTheme } from "@mui/material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { ECHARTS_FILL, echarts } from "../../charts";
@@ -15,8 +15,21 @@ import {
 import EmptyState from "../EmptyState";
 import { SkeletonRows } from "../LoadingSkeleton";
 import { PanelSection, PanelTitle } from "../Panel/Panel.styles";
-import { BarArea, HiddenRow } from "./Demographics.styles";
+import {
+  BAR,
+  BarArea,
+  EmptyTrack,
+  GAP,
+  GRID_TOP,
+  HiddenRow,
+  Legend,
+  LINE,
+  ROW_HEIGHT,
+  RowHead,
+  RowsWrap,
+} from "./Demographics.styles";
 import { CohortSummaryResult } from "../../api/graphql/queries/cohortSummary";
+import StatusIcon from "./StatusIcon";
 
 // ----------------------------------------------------------------------
 
@@ -120,48 +133,67 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
         color: theme.palette.text.secondary,
       },
       animation: false,
-      grid: { left: 0, right: 80, top: 0, bottom: 0, containLabel: true },
-      xAxis: { type: "value", max: total ?? undefined, show: false },
-      yAxis: {
-        type: "category",
-        inverse: true,
-        data: counted.map((r) => r.label),
-        axisLine: { show: false },
-        axisTick: { show: false },
+      grid: {
+        left: 0,
+        right: 0,
+        top: GRID_TOP,
+        height: counted.length * ROW_HEIGHT, // exact bands; no bottom needed
+        outerBoundsMode: "none", // stop ECharts 6 shrinking the grid
       },
+      xAxis: { type: "value", max: total ?? undefined, show: false },
+      yAxis: [
+        {
+          type: "category",
+          inverse: true,
+          data: counted.map((r) => r.label),
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: {
+            inside: true,
+            margin: 0,
+            verticalAlign: "bottom",
+            padding: [0, 0, GAP + BAR / 2, 0],
+            lineHeight: LINE,
+            fontSize: 14,
+            color: theme.palette.text.primary,
+          },
+        },
+        {
+          type: "category",
+          inverse: true,
+          position: "right",
+          data: counted.map((r) => {
+            const n = formatCount(r.count, r.approximate);
+            return total === null
+              ? n
+              : `{n|${n}} {pct|· ${percentOf(r.count, total)}%}`;
+          }),
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: {
+            inside: true,
+            margin: 0,
+            verticalAlign: "bottom",
+            padding: [0, 0, GAP + BAR / 2, 0],
+            lineHeight: LINE,
+            fontSize: 14,
+            rich: {
+              n: { fontWeight: 600, color: theme.palette.text.primary },
+              pct: { color: theme.palette.text.secondary },
+            },
+          },
+        },
+      ],
       series: [
         {
           type: "bar",
-          barWidth: BAR_THICKNESS,
+          yAxisIndex: 0,
+          barWidth: BAR,
           showBackground: true,
-          backgroundStyle: {
-            color: theme.palette.grey[200],
-            borderRadius: theme.shape.borderRadius,
-          },
-          itemStyle: {
-            color: theme.palette.primary.main,
-            borderRadius: theme.shape.borderRadius,
-          },
-          label: {
-            show: true,
-            position: "right",
-            color: theme.palette.text.primary,
-            formatter: ({
-              value,
-              data,
-            }: {
-              value: number;
-              data: { approximate: boolean };
-            }) =>
-              total === null
-                ? formatCount(value, data.approximate)
-                : `${formatCount(value, data.approximate)} · ${percentOf(value, total)}%`,
-          },
-          data: counted.map((r) => ({
-            name: r.label,
-            value: r.count,
-            approximate: r.approximate,
-          })),
+          backgroundStyle: { color: theme.palette.grey[200], borderRadius: 4 },
+          itemStyle: { color: theme.palette.primary.main, borderRadius: 4 },
+          label: { show: false },
+          data: counted.map((r) => r.count),
         },
       ],
     }),
@@ -170,7 +202,10 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
 
   const footnotes = [
     ...new Map(
-      hidden.map((r) => [statusText(r.status).mark, statusText(r.status)]),
+      hidden.map((r) => [
+        r.status,
+        { status: r.status, ...statusText(r.status) },
+      ]),
     ).values(),
   ];
 
@@ -186,35 +221,37 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
         ))}
       </Tabs>
 
-      {counted.length > 0 && (
-        <BarArea rows={counted.length}>
-          <ReactEChartsCore
-            echarts={echarts}
-            option={bars}
-            style={ECHARTS_FILL}
-          />
-        </BarArea>
+      {rows.length > 0 && (
+        <RowsWrap>
+          {counted.length > 0 && (
+            <BarArea rows={counted.length}>
+              <ReactEChartsCore
+                echarts={echarts}
+                option={bars}
+                style={ECHARTS_FILL}
+              />
+            </BarArea>
+          )}
+          {hidden.map((r) => (
+            <HiddenRow
+              key={r.label}
+              aria-label={`${r.label}: ${statusText(r.status).message}`}
+            >
+              <RowHead>
+                <Typography
+                  variant="body2"
+                  color="text.primary"
+                  sx={{ minWidth: 0 }}
+                >
+                  {r.label}
+                </Typography>
+                <StatusIcon status={r.status} />
+              </RowHead>
+              <EmptyTrack tone={statusText(r.status).tone} />
+            </HiddenRow>
+          ))}
+        </RowsWrap>
       )}
-
-      {hidden.map((r) => (
-        <HiddenRow
-          key={r.label}
-          aria-label={`${r.label}: ${statusText(r.status).message}`}
-        >
-          <Typography variant="body2" color="text.secondary">
-            {r.label}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" aria-hidden>
-            {statusText(r.status).mark}
-          </Typography>
-        </HiddenRow>
-      ))}
-
-      {footnotes.map((t) => (
-        <Typography key={t.mark} variant="caption" color="text.secondary">
-          {t.mark} {t.message}
-        </Typography>
-      ))}
 
       {rows.length === 0 && (
         <Typography variant="body2" color="text.secondary">
@@ -222,9 +259,23 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
         </Typography>
       )}
 
-      <Typography variant="caption" color="text.secondary">
-        {COUNTS_PRIVACY_NOTE}
-      </Typography>
+      <Legend>
+        {footnotes.map((t) => (
+          <Fragment key={t.status ?? "unknown"}>
+            <StatusIcon status={t.status} tooltip={false} />
+            <Typography variant="caption" color="text.secondary">
+              <b>{t.short}:</b> {t.message}
+            </Typography>
+          </Fragment>
+        ))}
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ gridColumn: "1 / -1" }}
+        >
+          {COUNTS_PRIVACY_NOTE}
+        </Typography>
+      </Legend>
     </>
   );
 };

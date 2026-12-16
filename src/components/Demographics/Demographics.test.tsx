@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Demographics from "./Demographics";
 import type { DemographyValue } from "../../api/graphql/queries/cohortSummary";
@@ -40,6 +40,12 @@ const t2d = summaryOf({
 const withSex = (...values: DemographyValue[]) =>
   summaryOf({ summary: { demographics: [group("sex", values)] } });
 
+const legendEntries = (short: string, message: string) =>
+  screen.queryAllByText(
+    (_, el) =>
+      el?.tagName === "SPAN" && el.textContent === `${short}: ${message}`,
+  );
+
 // ----------------------------------------------------------------------
 
 describe("Demographics", () => {
@@ -71,6 +77,16 @@ describe("Demographics", () => {
       expect(
         screen.getByRole("region", { name: "Demographics" }),
       ).toHaveAttribute("aria-busy", "true");
+    });
+
+    it("keeps the tabs and privacy note in place while loading", () => {
+      render(<Demographics isLoading />);
+
+      // Same shape as the loaded panel, so nothing jumps when data lands.
+      for (const name of ["Sex", "Race", "Ethnicity"]) {
+        expect(screen.getByRole("tab", { name })).toBeDisabled();
+      }
+      expect(screen.getByText(COUNTS_PRIVACY_NOTE)).toBeInTheDocument();
     });
 
     it("shows an error, not the counts, when the request fails", () => {
@@ -218,11 +234,11 @@ describe("Demographics", () => {
       expect(screen.queryByText(/\b7\b/)).toBeNull();
     });
 
-    // Wording and marks come from statusText, which summary.test.ts covers.
+    // Wording and icons come from statusText, which summary.test.ts covers.
     it.each(["BELOW_MIN_COUNT", "WITHHELD", "LISTED"] as const)(
       "marks a %s value and explains it",
       (status) => {
-        const { mark, message } = statusText(status);
+        const { short, message } = statusText(status);
         render(
           <Demographics
             filteredSummary={withSex(
@@ -231,17 +247,17 @@ describe("Demographics", () => {
           />,
         );
 
-        // The row shows the mark; screen readers get the full message.
-        expect(screen.getByText(mark)).toBeInTheDocument();
+        // The row shows the status icon; screen readers get the full message.
+        const row = screen.getByLabelText(`Unknown: ${message}`);
         expect(
-          screen.getByLabelText(`Unknown: ${message}`),
+          within(row).getByRole("img", { name: short }),
         ).toBeInTheDocument();
-        // The footnote explains the mark.
-        expect(screen.getByText(`${mark} ${message}`)).toBeInTheDocument();
+        // The legend explains the icon.
+        expect(legendEntries(short, message)).toHaveLength(1);
       },
     );
 
-    it("shows one footnote per mark, however many rows use it", () => {
+    it("shows one legend entry per status, however many rows use it", () => {
       render(
         <Demographics
           filteredSummary={withSex(
@@ -254,12 +270,8 @@ describe("Demographics", () => {
 
       const below = statusText("BELOW_MIN_COUNT");
       const withheld = statusText("WITHHELD");
-      expect(
-        screen.getAllByText(`${below.mark} ${below.message}`),
-      ).toHaveLength(1);
-      expect(
-        screen.getAllByText(`${withheld.mark} ${withheld.message}`),
-      ).toHaveLength(1);
+      expect(legendEntries(below.short, below.message)).toHaveLength(1);
+      expect(legendEntries(withheld.short, withheld.message)).toHaveLength(1);
     });
 
     it("shows no footnotes when every value is reported", () => {
@@ -412,10 +424,11 @@ describe("Demographics", () => {
           filteredSummary={withSex(value({ sex: "UNKNOWN", ...overrides }))}
         />,
       );
-      const { mark, message } = statusText(null);
+      const { short, message } = statusText(null);
 
-      expect(screen.getByLabelText(`Unknown: ${message}`)).toBeInTheDocument();
-      expect(screen.getByText(`${mark} ${message}`)).toBeInTheDocument();
+      const row = screen.getByLabelText(`Unknown: ${message}`);
+      expect(within(row).getByRole("img", { name: short })).toBeInTheDocument();
+      expect(legendEntries(short, message)).toHaveLength(1);
       expect(screen.queryByText(/^Unknown:/)).toBeNull();
     });
   });

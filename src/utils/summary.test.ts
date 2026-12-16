@@ -22,25 +22,42 @@ const withDemographics = (...groups: DemographyGroup[]) =>
 
 describe("statusText", () => {
   it.each([
-    ["BELOW_MIN_COUNT", "*", "Below reporting threshold (possibly zero)"],
-    ["WITHHELD", "—", "Count withheld to protect confidentiality"],
-    ["LISTED", "†", "Included; count not reported"],
-  ] as const)("gives %s the mark %s", (status, mark, message) => {
-    expect(statusText(status)).toEqual({ mark, message });
+    [
+      "BELOW_MIN_COUNT",
+      "*",
+      "Low count",
+      "warning",
+      "Below reporting threshold (possibly zero)",
+    ],
+    [
+      "WITHHELD",
+      "—",
+      "Withheld",
+      "neutral",
+      "Count withheld to protect confidentiality",
+    ],
+    ["LISTED", "†", "Not reported", "neutral", "Included; count not reported"],
+  ] as const)("describes %s", (status, mark, short, tone, message) => {
+    expect(statusText(status)).toEqual({ mark, short, tone, message });
   });
 
-  it("gives each unreported status its own mark", () => {
-    const marks = (["BELOW_MIN_COUNT", "WITHHELD", "LISTED"] as const).map(
-      (s) => statusText(s).mark,
+  it("gives each unreported status its own short label", () => {
+    const labels = (["BELOW_MIN_COUNT", "WITHHELD", "LISTED"] as const).map(
+      (s) => statusText(s).short,
     );
-    expect(new Set(marks).size).toBe(marks.length);
+    expect(new Set(labels).size).toBe(labels.length);
   });
 
-  it("falls back to 'Not available.' for a missing status", () => {
-    expect(statusText(null)).toEqual({ mark: "?", message: "Not available" });
+  it("falls back to 'Not available' for a missing status", () => {
+    expect(statusText(null)).toEqual({
+      mark: "?",
+      short: "Not available",
+      tone: "neutral",
+      message: "Not available",
+    });
   });
 
-  it("falls back to 'Not available.' for REPORTED, which has a number instead", () => {
+  it("falls back to 'Not available' for REPORTED, which has a number instead", () => {
     expect(statusText("REPORTED").message).toBe("Not available");
   });
 });

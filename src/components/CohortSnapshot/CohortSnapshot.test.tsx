@@ -195,6 +195,20 @@ describe("CohortSnapshot", () => {
       expect(screen.queryByText(n(5000))).toBeNull();
     });
 
+    it("keeps the privacy note below the skeleton ring while loading", () => {
+      setup({ isLoading: true });
+
+      // Same shape as the loaded panel, so nothing jumps when data lands.
+      const ring = screen.getByRole("progressbar", {
+        name: "Loading cohort snapshot",
+      });
+      const note = screen.getByText(COUNTS_PRIVACY_NOTE);
+      expect(ring).not.toContainElement(note);
+      expect(
+        ring.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it("shows an error instead of the counts when the request fails", () => {
       setup({ error: new Error("Network down") });
 

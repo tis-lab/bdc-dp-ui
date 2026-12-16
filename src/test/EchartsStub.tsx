@@ -14,7 +14,7 @@ type Formatter = (params: {
   data: Item;
 }) => string;
 type Series = { data?: Item[]; label?: { formatter?: unknown } };
-type Axis = { data?: string[] };
+type Axis = { data?: string[]; position?: string };
 type Option = {
   series?: Series | Series[];
   xAxis?: Axis | Axis[];
@@ -24,12 +24,18 @@ type Option = {
 const toList = <T,>(value: T | T[] | undefined): T[] =>
   ([] as T[]).concat(value ?? []);
 
+const plain = (text: string) => text.replace(/\{\w+\|([^}]*)\}/g, "$1");
+
 export default function EChartsStub({ option }: { option: Option }) {
   // Horizontal bars put the categories on the y axis, vertical bars on the x axis
   const categories =
     [...toList(option.yAxis), ...toList(option.xAxis)].find(
       (axis) => axis.data?.length,
     )?.data ?? [];
+
+  const valueLabels = toList(option.yAxis).find(
+    (axis) => axis.position === "right" && axis.data?.length,
+  )?.data;
 
   const rows = toList(option.series).flatMap((series) => {
     // Only function formatters are run; ECharts' string templates are ignored here.
@@ -42,7 +48,10 @@ export default function EChartsStub({ option }: { option: Option }) {
       const name =
         typeof item === "number" ? categories[i] : (item.name ?? categories[i]);
       const value = typeof item === "number" ? item : item.value;
-      return { name, value, label: format?.({ name, value, data: item }) };
+      const label =
+        format?.({ name, value, data: item }) ??
+        (valueLabels?.[i] === undefined ? undefined : plain(valueLabels[i]));
+      return { name, value, label };
     });
   });
 

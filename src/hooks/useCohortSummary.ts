@@ -8,14 +8,12 @@ import {
 import { getQueryEndpoint } from "../api/queryEndpoint";
 import { useFetch } from "../contexts/FetchContext";
 import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
-import { filtersToSearch } from "../utils/filtersToSearch";
 import { FilterValues } from "../utils/filters";
 import { Criteria } from "../utils/criteria";
 import {
+  cohortFilter,
   conceptOf,
-  group,
   hasPendingRefinement,
-  searchFilter,
 } from "../utils/criteriaToSearch";
 
 export const useCohortSummary = (
@@ -26,10 +24,7 @@ export const useCohortSummary = (
   const endpoint = getQueryEndpoint("auth");
   const fetch = useFetch();
 
-  const concepts = searchFilter(criteria, refinements);
-  const demographics = filtersToSearch(filters);
-  const filter =
-    concepts === null ? null : group("and", [concepts, ...demographics]);
+  const filter = cohortFilter(criteria, filters, refinements);
 
   // Selected-concept snapshot: summarize only what the user included (max 20).
   const focus = [...new Set(criteria.include.map(conceptOf))]

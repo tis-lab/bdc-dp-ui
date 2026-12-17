@@ -6,6 +6,8 @@ import {
 } from "../components/Refinement/ValueRefinement";
 import { UNITS_BY_CONCEPT } from "../constants/measurementUnits";
 import { Criteria } from "./criteria";
+import { FilterValues } from "./filters";
+import { filtersToSearch } from "./filtersToSearch";
 import { getSearchItemKey, isMeasurement, sourceClassOf } from "./searchItem";
 
 // maps the UI's comparison operator names to the API's
@@ -111,6 +113,19 @@ export const searchFilter = (
     ...(included ? [included] : []),
     ...nodes(criteria.exclude, "EXCLUDE"),
   ]);
+};
+
+// the cohort's concepts ANDed with its demographic filters; null until a
+// concept is selected
+export const cohortFilter = (
+  criteria: Criteria,
+  filters: FilterValues,
+  refinements: Record<string, ValueRefinementValue>,
+): SearchFilterInput | null => {
+  const concepts = searchFilter(criteria, refinements);
+  return concepts === null
+    ? null
+    : group("and", [concepts, ...filtersToSearch(filters)]);
 };
 
 // true while any measurement row is started but not finished, or invalid:

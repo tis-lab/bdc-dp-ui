@@ -5,7 +5,17 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import Visualizations from "./Visualizations";
 import { CriteriaProvider } from "../contexts/CriteriaContext";
 import type { SearchItem } from "../api/graphql/queries/resolveTerms";
-import type { Criteria } from "../hooks/useCohortSummary";
+import type { Criteria } from "../utils/criteria";
+import type { CohortVisualizationResult } from "../api/graphql/queries/cohortSummary";
+import { VISUALIZATION_FOCUS } from "../hooks/useVisualizationSummary";
+import { AUTH_ENDPOINT } from "../test/createWrapper";
+import {
+  conditionFacet,
+  measurementFacet,
+  procedureFacet,
+  visualizationOf,
+} from "../test/fixtures";
+import { failCohortApi, sentRequests } from "../test/mockCohortApi";
 
 // jest.config.js maps echarts-for-react to src/test/EchartsStub.tsx,
 // which lists each slice or bar as "name: value"
@@ -48,6 +58,41 @@ const withDiabetes: Criteria = {
   match: "all",
 };
 
+/** Twenty conditions, "Condition 1" the largest; their counts fall by 20. */
+const CONDITIONS = Array.from({ length: 20 }, (_, i) => `MONDO:${i + 1}`);
+
+const cohort = visualizationOf({
+  participant_count: 1223,
+  terms: Object.fromEntries(
+    CONDITIONS.map((id, i) => [id, { label: `Condition ${i + 1}` }]),
+  ),
+  summary: {
+    conditions: CONDITIONS.map((id, i) => conditionFacet(id, 600 - i * 20)),
+    procedures: [procedureFacet("OMOP:1", 341), procedureFacet("OMOP:2", 340)],
+    measurements: [
+      measurementFacet("BP_SYSTOLIC", "mm[Hg]", 1131, [
+        [null, 124, 621],
+        [124, 134, 794],
+        [134, 146, 819],
+        [146, null, 444],
+      ]),
+    ],
+  },
+});
+
+const respondWith = (search: CohortVisualizationResult | null) =>
+  jest
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ data: { search } }), { status: 200 }),
+    );
+
+beforeEach(() => {
+  jest.restoreAllMocks();
+  respondWith(cohort);
+});
+
 // ----------------------------------------------------------------------
 
 describe("Visualizations", () => {
@@ -65,10 +110,50 @@ describe("Visualizations", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("says the charts show sample data", () => {
+  it("asks search for the visualization focus with the cohort filter", async () => {
+    renderVisualizations(withDiabetes);
+    await screen.findByRole("region", { name: "Top 20 conditions" });
+
+    const [request] = sentRequests();
+    expect(request.url).toBe(AUTH_ENDPOINT);
+    expect(request.variables).toEqual({
+      filter: { condition: { concept: "MONDO:0005148" } },
+      focus: VISUALIZATION_FOCUS,
+    });
+  });
+
+  it("shows chart-shaped placeholders while loading", async () => {
     renderVisualizations(withDiabetes);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/sample data/i);
+    expect(
+      screen.getByRole("progressbar", { name: "Loading visualizations" }),
+    ).toBeInTheDocument();
+    await screen.findByRole("region", { name: "Top 20 conditions" });
+  });
+
+  it("explains when the cohort is below the reporting threshold", async () => {
+    jest.restoreAllMocks();
+    respondWith(
+      visualizationOf({
+        count_status: "BELOW_MIN_COUNT",
+        participant_count: null,
+        summary: { conditions: null, procedures: null, measurements: null },
+      }),
+    );
+    renderVisualizations(withDiabetes);
+
+    expect(
+      await screen.findByText(/below the reporting threshold/),
+    ).toBeInTheDocument();
+  });
+
+  it("says so when the request fails", async () => {
+    failCohortApi();
+    renderVisualizations(withDiabetes);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't load visualizations.",
+    );
   });
 
   it("lists the top eight and Other in each legend, largest first", async () => {
@@ -84,16 +169,16 @@ describe("Visualizations", () => {
       .getAllByRole("listitem")
       .map((li) => li.textContent);
     expect(items).toHaveLength(9);
-    expect(items[0]).toBe("Hypertension");
+    expect(items[0]).toBe("Condition 1");
     expect(items[8]).toBe("View 12 more conditions");
     expect(within(conditions).queryByText(/\d+%/)).toBeNull();
 
     const procedures = screen.getByRole("region", {
-      name: "Top 20 procedures",
+      name: "Top 2 procedures",
     });
     expect(
       within(procedures).getByRole("list", {
-        name: "Top 20 procedures legend",
+        name: "Top 2 procedures legend",
       }),
     ).toBeInTheDocument();
   });
@@ -108,9 +193,9 @@ describe("Visualizations", () => {
       .getAllByRole("listitem")
       .map((li) => li.textContent);
     expect(slices).toHaveLength(9);
-    expect(slices[0]).toBe("Hypertension: 588");
+    expect(slices[0]).toBe("Condition 1: 600");
     // Ranks 9-20 summed
-    expect(slices[8]).toBe("Other (12): 751");
+    expect(slices[8]).toBe("Other (12): 3960");
   });
 
   it("drills into Other and back, one level at a time", async () => {
@@ -134,7 +219,7 @@ describe("Visualizations", () => {
       within(conditions).getByText("Showing ranks 9–20"),
     ).toBeInTheDocument();
     expect(legendItems()).toHaveLength(9);
-    expect(legendItems()[0]).toBe("Heart failure");
+    expect(legendItems()[0]).toBe("Condition 9");
     expect(legendItems()[8]).toBe("View 4 more conditions");
 
     await user.click(
@@ -148,16 +233,16 @@ describe("Visualizations", () => {
     ).toBeNull();
 
     await user.click(within(conditions).getByRole("button", { name: "Back" }));
-    expect(legendItems()[0]).toBe("Heart failure");
+    expect(legendItems()[0]).toBe("Condition 9");
 
     await user.click(within(conditions).getByRole("button", { name: "Back" }));
-    expect(legendItems()[0]).toBe("Hypertension");
+    expect(legendItems()[0]).toBe("Condition 1");
     expect(
       within(conditions).queryByRole("button", { name: "Back" }),
     ).toBeNull();
   });
 
-  it("splits each measurement into its ranges, as shares of those measured", async () => {
+  it("shows each range as a share of those with the measurement", async () => {
     renderVisualizations(withDiabetes);
 
     const measurements = await screen.findByRole("region", {
@@ -166,13 +251,13 @@ describe("Visualizations", () => {
     const segments = within(measurements)
       .getAllByRole("listitem")
       .map((li) => li.textContent);
-    // 69 of 709 participants with a systolic reading
+    // 621 of the 1,131 with a systolic reading, not of the bins' sum
     expect(segments).toContainEqual(
-      expect.stringMatching(/^Systolic blood pressure <100: 9\.73/),
+      expect.stringMatching(/^Systolic blood pressure <124: 54\.9/),
     );
-    // Open-ended top range: 30 of 704 with an A1c
+    // Open-ended top range: 444 of 1,131
     expect(segments).toContainEqual(
-      expect.stringMatching(/^Hemoglobin A1c ≥9: 4\.26/),
+      expect.stringMatching(/^Systolic blood pressure ≥146: 39\.2/),
     );
   });
 });

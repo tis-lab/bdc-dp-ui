@@ -1,103 +1,154 @@
 import type {
-  Curie,
+  CohortVisualizationResult,
   MeasurementBin,
-  StudyCount,
-  SummaryResponse,
-  Term,
+  MeasurementFacet,
 } from "../api/graphql/queries/cohortSummary";
+import type {
+  CountStatus,
+  Counted,
+  TermDictionary,
+} from "../api/graphql/schema";
+import {
+  MEASUREMENT_LABELS,
+  UNIT_LABELS,
+} from "../constants/measurementLabels";
+import { isApproximate, reportedCount } from "./summary";
+import { enumToLabel } from "./text";
 
 export const TOP_COUNT = 20;
 
 export interface ConceptCount {
   label: string;
   count: number;
+  approximate: boolean;
+}
+
+export interface BinCount {
+  label: string;
+  /** null when the bin's count isn't reported */
+  count: number | null;
+  status: CountStatus | null;
+  approximate: boolean;
 }
 
 export interface MeasurementChart {
   label: string;
   unit: string | null;
-  bins: ConceptCount[];
+  /** Participants with the measurement; the denominator for its bins. */
+  measured: number;
+  approximate: boolean;
+  bins: BinCount[];
 }
 
-const sumCounts = (studies: StudyCount[]): number =>
-  studies.reduce((sum, s) => sum + s.participant_count, 0);
+/** Cohort participants, or null when the count isn't reported. */
+export const cohortSize = (result: CohortVisualizationResult): number | null =>
+  reportedCount(result);
 
-/** Cohort participants, summed across studies. */
-export const cohortSize = (summary: SummaryResponse): number =>
-  sumCounts(summary.studies);
+// Prefix the synthetic release puts on term labels
+const SYNTHETIC_PREFIX = /^Synthetic label:\s*/;
 
-const labelOf = (terms: Record<Curie, Term>, concept: Curie): string =>
-  terms[concept]?.label ?? concept;
+const labelOf = (terms: TermDictionary, concept: string | null): string =>
+  (concept && terms[concept]?.label?.replace(SYNTHETIC_PREFIX, "")) ||
+  concept ||
+  "Unknown";
 
-/** Participants with the concept PRESENT, summed across studies; largest first. */
-const topPresent = (
-  groups: {
-    concept: Curie;
-    values: { status: string | null; studies: StudyCount[] }[];
-  }[],
-  terms: Record<Curie, Term>,
+/** Reported rows only, largest first. */
+const topConcepts = (
+  rows: (Counted & { concept: string | null })[],
+  terms: TermDictionary,
   limit: number,
 ): ConceptCount[] =>
-  groups
-    .map(({ concept, values }) => ({
-      label: labelOf(terms, concept),
-      count: values
-        .filter((v) => v.status === "PRESENT")
-        .reduce((sum, v) => sum + sumCounts(v.studies), 0),
-    }))
-    .filter((row) => row.count > 0)
+  rows
+    .flatMap((row) => {
+      const count = reportedCount(row);
+      return count === null
+        ? []
+        : [
+            {
+              label: labelOf(terms, row.concept),
+              count,
+              approximate: isApproximate(row.count_mode),
+            },
+          ];
+    })
     .sort((a, b) => b.count - a.count)
     .slice(0, limit);
 
 export const topConditions = (
-  summary: SummaryResponse,
+  result: CohortVisualizationResult,
   limit = TOP_COUNT,
 ): ConceptCount[] =>
-  topPresent(
-    (summary.summary.conditions ?? []).map((c) => ({
+  topConcepts(
+    (result.summary.conditions ?? []).map((c) => ({
+      ...c,
       concept: c.condition_concept,
-      values: c.values.map((v) => ({
-        status: v.condition_status,
-        studies: v.studies,
-      })),
     })),
-    summary.terms,
+    result.terms,
     limit,
   );
 
 export const topProcedures = (
-  summary: SummaryResponse,
+  result: CohortVisualizationResult,
   limit = TOP_COUNT,
 ): ConceptCount[] =>
-  topPresent(
-    (summary.summary.procedures ?? []).map((p) => ({
+  topConcepts(
+    (result.summary.procedures ?? []).map((p) => ({
+      ...p,
       concept: p.procedure_concept,
-      values: p.values.map((v) => ({
-        status: v.procedure_status,
-        studies: v.studies,
-      })),
     })),
-    summary.terms,
+    result.terms,
     limit,
   );
 
-/** "<70", "70–100" or "≥126"; either end of a bin may be open. */
+const formatBound = (n: number) =>
+  n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+
+/** "<82.1", "82.1–106.3" or "≥131.8"; either end of a bin may be open. */
 const binLabel = ({ bin_low, bin_high }: MeasurementBin): string =>
   bin_low == null
-    ? `<${bin_high}`
+    ? `<${formatBound(bin_high ?? 0)}`
     : bin_high == null
-      ? `≥${bin_low}`
-      : `${bin_low}–${bin_high}`;
+      ? `≥${formatBound(bin_low)}`
+      : `${formatBound(bin_low)}–${formatBound(bin_high)}`;
 
-/** Per measurement, its bins in ascending order. */
+const unitLabel = (unit: string | null): string | null =>
+  unit && (UNIT_LABELS[unit] ?? unit);
+
+const measurementLabel = (m: MeasurementFacet, terms: TermDictionary) =>
+  (m.observation_type && MEASUREMENT_LABELS[m.observation_type]) ??
+  (m.observation_type && terms[m.observation_type]?.label) ??
+  enumToLabel(m.observation_type ?? "Unknown");
+
+/** Position in MEASUREMENT_LABELS; unlisted codes go last. */
+const knownOrder = (m: MeasurementFacet) => {
+  const i = Object.keys(MEASUREMENT_LABELS).indexOf(m.observation_type ?? "");
+  return i === -1 ? Infinity : i;
+};
+
+/**
+ * Per measurement with a reported count, its bins in ascending order. Bin
+ * counts overlap (they sum past the measurement's participant_count), so each
+ * bin is a share of that count and shares can sum past 100%.
+ */
 export const measurementCharts = (
-  summary: SummaryResponse,
+  result: CohortVisualizationResult,
 ): MeasurementChart[] =>
-  (summary.summary.measurements ?? []).map((m) => ({
-    label: labelOf(summary.terms, m.observation_type),
-    // Units are carried per bin
-    unit: m.values.find((v) => v.bin_unit)?.bin_unit ?? null,
-    bins: [...m.values]
-      .sort((a, b) => (a.bin_low ?? -Infinity) - (b.bin_low ?? -Infinity))
-      .map((bin) => ({ label: binLabel(bin), count: sumCounts(bin.studies) })),
-  }));
+  (result.summary.measurements ?? [])
+    .filter((m) => reportedCount(m) !== null)
+    .sort((a, b) => knownOrder(a) - knownOrder(b))
+    .map((m) => ({
+      label: measurementLabel(m, result.terms),
+      unit: unitLabel(
+        m.bin_unit ?? m.values?.find((v) => v.bin_unit)?.bin_unit ?? null,
+      ),
+      measured: reportedCount(m) as number,
+      approximate: isApproximate(m.count_mode),
+      bins: [...(m.values ?? [])]
+        .sort((a, b) => (a.bin_low ?? -Infinity) - (b.bin_low ?? -Infinity))
+        .map((bin) => ({
+          label: binLabel(bin),
+          count: reportedCount(bin),
+          status: bin.count_status,
+          approximate: isApproximate(bin.count_mode),
+        })),
+    }));

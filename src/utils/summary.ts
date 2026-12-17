@@ -80,7 +80,7 @@ export const isApproximate = (mode: CountMode | null): boolean =>
   mode === "OBFUSCATED";
 
 // returns the node's participant_count when its status is "REPORTED"
-const reportedCount = (node: {
+export const reportedCount = (node: {
   count_status: CountStatus | null;
   participant_count: number | null;
 }): number | null =>
@@ -114,14 +114,12 @@ const breakdown = (
   );
   if (!group?.values?.length) return [];
 
-  const rows = group.values.map(
-    (v): CategoryCount => ({
-      label: valueLabel(v),
-      count: reportedCount(v),
-      status: v.count_status,
-      approximate: isApproximate(v.count_mode),
-    }),
-  );
+  const rows = group.values.map((v): CategoryCount => ({
+    label: valueLabel(v),
+    count: reportedCount(v),
+    status: v.count_status,
+    approximate: isApproximate(v.count_mode),
+  }));
 
   const reported = rows
     .filter((r) => r.count !== null)

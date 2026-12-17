@@ -1,6 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { visualizationSummary } from "../mocks/SYNTHETIC.visualizations";
-import { conceptOf, summaryFilter, type Criteria } from "./useCohortSummary";
+import { graphqlRequest } from "../api/graphql/graphqlRequest";
+import {
+  COHORT_VISUALIZATION_QUERY,
+  type CohortSummaryVariables,
+  type CohortVisualizationData,
+} from "../api/graphql/queries/cohortSummary";
+import { getQueryEndpoint } from "../api/queryEndpoint";
+import { type ValueRefinementValue } from "../components/Refinement/ValueRefinement";
+import { useFetch } from "../contexts/FetchContext";
+import { type Criteria } from "../utils/criteria";
+import { cohortFilter, hasPendingRefinement } from "../utils/criteriaToSearch";
+import { type FilterValues } from "../utils/filters";
 
 /** Charts requested from search; the middleware returns a facet for each. */
 export const VISUALIZATION_FOCUS = [
@@ -10,18 +20,38 @@ export const VISUALIZATION_FOCUS = [
 ];
 
 /**
- * Data for the fixed visualizations: the search query with the cohort filter
- * and VISUALIZATION_FOCUS. Resolves to synthetic data until search and its
- * visualization focus items are available.
+ * Facets for the fixed visualizations: the cohort's search filter with
+ * VISUALIZATION_FOCUS. Held, like the snapshot, while a value refinement is
+ * unfinished or invalid.
  */
-export const useVisualizationSummary = (criteria: Criteria) => {
-  const include = criteria.include.map(conceptOf).sort();
-  const exclude = criteria.exclude.map(conceptOf).sort();
-  const filter = summaryFilter(include, exclude, criteria.match);
+export const useVisualizationSummary = (
+  criteria: Criteria,
+  filters: FilterValues,
+  refinements: Record<string, ValueRefinementValue>,
+) => {
+  const endpoint = getQueryEndpoint("auth");
+  const fetch = useFetch();
 
-  return useQuery({
-    queryKey: ["visualizationSummary", filter, VISUALIZATION_FOCUS],
-    queryFn: async () => visualizationSummary,
-    enabled: filter !== null,
+  const filter = cohortFilter(criteria, filters, refinements);
+  const onHold = hasPendingRefinement(criteria, refinements);
+
+  const result = useQuery({
+    queryKey: ["visualizationSummary", endpoint, filter, VISUALIZATION_FOCUS],
+    queryFn: async ({ signal }) => {
+      const data = await graphqlRequest<
+        CohortVisualizationData,
+        CohortSummaryVariables
+      >({
+        fetch,
+        endpoint,
+        query: COHORT_VISUALIZATION_QUERY,
+        variables: { filter, focus: VISUALIZATION_FOCUS },
+        signal,
+      });
+      return data?.search ?? null;
+    },
+    enabled: filter !== null && !onHold,
   });
+
+  return { ...result, onHold };
 };

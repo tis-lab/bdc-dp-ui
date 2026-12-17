@@ -1,8 +1,11 @@
-import type {
-  StudyCount,
-  SummaryResponse,
-} from "../api/graphql/queries/cohortSummary";
 import {
+  conditionFacet,
+  measurementFacet,
+  procedureFacet,
+  visualizationOf,
+} from "../test/fixtures";
+import {
+  cohortSize,
   measurementCharts,
   topConditions,
   topProcedures,
@@ -10,167 +13,198 @@ import {
 
 // ----------------------------------------------------------------------
 
-const counts = (...n: number[]): StudyCount[] =>
-  n.map((participant_count, i) => ({
-    research_study: `study_${i}`,
-    participant_count,
-  }));
+describe("cohortSize", () => {
+  it("is the reported participant count", () => {
+    expect(cohortSize(visualizationOf())).toBe(1000);
+  });
 
-const condition = (
-  concept: string,
-  values: [status: string | null, studies: StudyCount[]][],
-) => ({
-  id: concept,
-  condition_concept: concept,
-  studies: [],
-  values: values.map(([condition_status, studies], i) => ({
-    id: `${concept}/${i}`,
-    condition_concept: concept,
-    condition_status,
-    studies,
-  })),
+  it("is null when the count is below the reporting threshold", () => {
+    expect(
+      cohortSize(
+        visualizationOf({
+          count_status: "BELOW_MIN_COUNT",
+          participant_count: null,
+        }),
+      ),
+    ).toBeNull();
+  });
 });
-
-const summaryOf = (
-  summary: SummaryResponse["summary"],
-  terms: SummaryResponse["terms"] = {},
-): SummaryResponse => ({
-  release: "example-release",
-  min_count: 10,
-  filter: [],
-  focus: [],
-  terms,
-  studies: [],
-  summary,
-});
-
-// ----------------------------------------------------------------------
 
 describe("topConditions", () => {
-  it("sums PRESENT counts across studies, largest first, labelled from terms", () => {
-    const summary = summaryOf(
-      {
-        conditions: [
-          condition("A", [["PRESENT", counts(5, 5)]]),
-          condition("B", [["PRESENT", counts(30, 12)]]),
-        ],
+  it("lists reported counts largest first, labelled from terms", () => {
+    const result = visualizationOf({
+      terms: { A: { label: "Asthma" }, B: { label: "Bronchitis" } },
+      summary: {
+        conditions: [conditionFacet("A", 10), conditionFacet("B", 42)],
+        procedures: null,
+        measurements: null,
       },
-      { A: { label: "Asthma" }, B: { label: "Bronchitis" } },
-    );
+    });
 
-    expect(topConditions(summary)).toEqual([
-      { label: "Bronchitis", count: 42 },
-      { label: "Asthma", count: 10 },
+    expect(topConditions(result)).toEqual([
+      { label: "Bronchitis", count: 42, approximate: false },
+      { label: "Asthma", count: 10, approximate: false },
     ]);
   });
 
-  it("counts only PRESENT values and drops concepts with none", () => {
-    const summary = summaryOf({
-      conditions: [
-        condition("A", [
-          ["PRESENT", counts(4)],
-          ["HISTORICAL", counts(50)],
-        ]),
-        condition("B", [["ABSENT", counts(90)]]),
-      ],
+  it("drops the synthetic release's label prefix", () => {
+    const result = visualizationOf({
+      terms: { "MONDO:1": { label: "Synthetic label: MONDO:1" } },
+      summary: {
+        conditions: [conditionFacet("MONDO:1", 5)],
+        procedures: null,
+        measurements: null,
+      },
     });
 
-    expect(topConditions(summary)).toEqual([{ label: "A", count: 4 }]);
+    expect(topConditions(result)[0].label).toBe("MONDO:1");
+  });
+
+  it("drops rows whose count isn't reported and falls back to the concept", () => {
+    const result = visualizationOf({
+      summary: {
+        conditions: [conditionFacet("A", 4), conditionFacet("B", null)],
+        procedures: null,
+        measurements: null,
+      },
+    });
+
+    expect(topConditions(result)).toEqual([
+      { label: "A", count: 4, approximate: false },
+    ]);
+  });
+
+  it("marks obfuscated counts as approximate", () => {
+    const result = visualizationOf({
+      summary: {
+        conditions: [{ ...conditionFacet("A", 4), count_mode: "OBFUSCATED" }],
+        procedures: null,
+        measurements: null,
+      },
+    });
+
+    expect(topConditions(result)[0].approximate).toBe(true);
   });
 
   it("keeps the top twenty", () => {
-    const summary = summaryOf({
-      conditions: Array.from({ length: 22 }, (_, i) =>
-        condition(`C${i}`, [["PRESENT", counts(i + 1)]]),
-      ),
+    const result = visualizationOf({
+      summary: {
+        conditions: Array.from({ length: 22 }, (_, i) =>
+          conditionFacet(`C${i}`, i + 1),
+        ),
+        procedures: null,
+        measurements: null,
+      },
     });
 
-    const rows = topConditions(summary);
+    const rows = topConditions(result);
     expect(rows).toHaveLength(20);
-    expect(rows[0]).toEqual({ label: "C21", count: 22 });
-    expect(rows[19]).toEqual({ label: "C2", count: 3 });
+    expect(rows[0].label).toBe("C21");
+    expect(rows[19].label).toBe("C2");
   });
 
   it("is empty when the response has no conditions", () => {
-    expect(topConditions(summaryOf({}))).toEqual([]);
+    const result = visualizationOf({
+      summary: { conditions: null, procedures: null, measurements: null },
+    });
+
+    expect(topConditions(result)).toEqual([]);
   });
 });
 
 describe("topProcedures", () => {
-  it("reads procedure concepts and statuses", () => {
-    const summary = summaryOf(
-      {
-        procedures: [
-          {
-            id: "P",
-            procedure_concept: "P",
-            studies: [],
-            values: [
-              {
-                id: "P/0",
-                procedure_concept: "P",
-                procedure_status: "PRESENT",
-                studies: counts(7, 3),
-              },
-            ],
-          },
-        ],
+  it("reads procedure concepts", () => {
+    const result = visualizationOf({
+      terms: { P: { label: "Echocardiogram" } },
+      summary: {
+        conditions: null,
+        procedures: [procedureFacet("P", 10)],
+        measurements: null,
       },
-      { P: { label: "Echocardiogram" } },
-    );
+    });
 
-    expect(topProcedures(summary)).toEqual([
-      { label: "Echocardiogram", count: 10 },
+    expect(topProcedures(result)).toEqual([
+      { label: "Echocardiogram", count: 10, approximate: false },
     ]);
   });
 });
 
 describe("measurementCharts", () => {
-  // Shaped like the fasting glucose facet in the contract examples
-  const glucose = (terms: SummaryResponse["terms"] = {}) =>
-    summaryOf(
-      {
-        measurements: [
-          {
-            id: "palette:measurement/FAST_GLUC_BLD",
-            observation_type: "FAST_GLUC_BLD",
-            studies: [],
-            values: [
-              { id: "b", bin_low: 126, bin_unit: "mg/dL", studies: counts(9) },
-              {
-                id: "c",
-                bin_low: 70,
-                bin_high: 100,
-                bin_unit: "mg/dL",
-                studies: counts(8, 2),
-              },
-              { id: "a", bin_high: 70, bin_unit: "mg/dL", studies: counts(3) },
-            ],
-          },
-        ],
-      },
-      terms,
+  const withMeasurements = (
+    measurements: ReturnType<typeof measurementFacet>[],
+  ) =>
+    visualizationOf({
+      summary: { conditions: null, procedures: null, measurements },
+    });
+
+  it("orders bins by value, rounding and labelling open ends", () => {
+    const [chart] = measurementCharts(
+      withMeasurements([
+        measurementFacet("FAST_GLUC_BLD", "mg/dL", 900, [
+          [128.3, null, 479],
+          [86.06, 106.7, 489],
+          [null, 86.06, 434],
+        ]),
+      ]),
     );
 
-  it("orders bins by value, labelling open ends, with the unit from the bins", () => {
-    expect(
-      measurementCharts(
-        glucose({ FAST_GLUC_BLD: { label: "Fasting glucose" } }),
-      ),
-    ).toEqual([
-      {
-        label: "Fasting glucose",
-        unit: "mg/dL",
-        bins: [
-          { label: "<70", count: 3 },
-          { label: "70–100", count: 10 },
-          { label: "≥126", count: 9 },
-        ],
-      },
-    ]);
+    expect(chart).toEqual({
+      label: "Fasting blood glucose",
+      unit: "mg/dL",
+      measured: 900,
+      approximate: false,
+      bins: [
+        { label: "<86.1", count: 434, status: "REPORTED", approximate: false },
+        {
+          label: "86.1–106.7",
+          count: 489,
+          status: "REPORTED",
+          approximate: false,
+        },
+        { label: "≥128.3", count: 479, status: "REPORTED", approximate: false },
+      ],
+    });
   });
 
-  it("falls back to the observation type when there is no term", () => {
-    expect(measurementCharts(glucose())[0].label).toBe("FAST_GLUC_BLD");
+  it("keeps unreported bins with no count", () => {
+    const [chart] = measurementCharts(
+      withMeasurements([
+        measurementFacet("HEMO_A1C", "%", 50, [
+          [null, 5.5, 40],
+          [5.5, null, null],
+        ]),
+      ]),
+    );
+
+    expect(chart.bins[1]).toMatchObject({
+      count: null,
+      status: "BELOW_MIN_COUNT",
+    });
+  });
+
+  it("drops measurements whose own count isn't reported", () => {
+    expect(
+      measurementCharts(
+        withMeasurements([
+          measurementFacet("HEMO_A1C", "%", null, [[null, 5.5, 40]]),
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
+  it("puts known measurements in a fixed order, with readable units", () => {
+    const charts = measurementCharts(
+      withMeasurements([
+        measurementFacet("NEW_LAB", "mg/L", 10, []),
+        measurementFacet("BP_SYSTOLIC", "mm[Hg]", 10, []),
+        measurementFacet("GLUCOSE_IN_BLOOD", "mg/dL", 10, []),
+      ]),
+    );
+
+    expect(charts.map((c) => [c.label, c.unit])).toEqual([
+      ["Blood glucose", "mg/dL"],
+      ["Systolic blood pressure", "mmHg"],
+      ["New Lab", "mg/L"],
+    ]);
   });
 });

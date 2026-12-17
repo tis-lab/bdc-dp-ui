@@ -3,7 +3,7 @@ import { useTheme } from "@mui/material";
 import { InfoOutlined } from "@mui/icons-material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { ECHARTS_FILL, RANGE_COLORS, echarts, fontPx } from "../../charts";
-import { percentOf } from "../../utils/summary";
+import { formatCount, percentOf, statusText } from "../../utils/summary";
 import type { MeasurementChart } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
 import { Panel, PanelHeading, PanelNote } from "../Panel/Panel.styles";
@@ -20,11 +20,7 @@ export interface Props {
   charts: MeasurementChart[];
 }
 
-// Segments narrower than this share of the bar go unlabelled
-const LABEL_MIN_SHARE = 10;
-
-// Steps from here on are dark enough for light text
-const DARK_FROM = 2;
+const BAR_WIDTH = 8;
 
 /** Spreads a measurement's bins across the ramp, lowest to highest. */
 const rampIndex = (bin: number, bins: number) =>
@@ -61,17 +57,29 @@ export default function MeasurementRanges({ charts }: Props) {
         }) => {
           const chart = charts[dataIndex];
           const bin = chart.bins[seriesIndex];
-          const measured = chart.bins.reduce((sum, b) => sum + b.count, 0);
+          const measured = formatCount(chart.measured, chart.approximate);
           return [
             `${chart.label}: ${bin.label}${unitSuffix(chart.unit)}`,
-            `${bin.count.toLocaleString()} participants (${percentOf(bin.count, measured)}% of ${measured.toLocaleString()} measured)`,
+            bin.count === null
+              ? statusText(bin.status).message
+              : `${formatCount(bin.count, bin.approximate)} participants (${percentOf(bin.count, chart.measured)}% of ${measured} measured)`,
           ]
             .map(echarts.format.encodeHTML)
             .join("<br/>");
         },
       },
-      // Each bar is one measurement's participants, split by its own ranges
-      xAxis: { type: "value", max: 100, show: false },
+      // One bar per range: participants can be counted in several ranges, so
+      // a measurement's shares don't sum to 100%
+      xAxis: {
+        type: "value",
+        max: 100,
+        axisLabel: {
+          formatter: "{value}%",
+          fontSize: fontPx(theme, "caption"),
+          color: theme.palette.text.secondary,
+        },
+        splitLine: { lineStyle: { color: theme.palette.divider } },
+      },
       yAxis: {
         type: "category",
         inverse: true,
@@ -96,44 +104,20 @@ export default function MeasurementRanges({ charts }: Props) {
       },
       series: Array.from({ length: slots }, (_, slot) => ({
         type: "bar",
-        stack: "ranges",
-        barWidth: 28,
+        barWidth: BAR_WIDTH,
+        barGap: "25%",
         data: charts.map((chart) => {
           const bin = chart.bins[slot];
-          if (!bin)
-            return {
-              name: chart.label,
-              value: 0,
-              itemStyle: { borderWidth: 0 },
-            };
-
-          const measured = chart.bins.reduce((sum, b) => sum + b.count, 0);
-          const share = measured ? (bin.count / measured) * 100 : 0;
-          const step = rampIndex(slot, chart.bins.length);
-          const last = slot === chart.bins.length - 1;
+          const share =
+            bin?.count != null && chart.measured
+              ? (bin.count / chart.measured) * 100
+              : null;
           return {
-            name: `${chart.label} ${bin.label}`,
+            name: bin ? `${chart.label} ${bin.label}` : chart.label,
             value: share,
             itemStyle: {
-              color: RANGE_COLORS[step],
-              borderColor: theme.palette.background.paper,
-              borderWidth: 2,
-              borderRadius: [
-                slot === 0 ? radius : 0,
-                last ? radius : 0,
-                last ? radius : 0,
-                slot === 0 ? radius : 0,
-              ],
-            },
-            label: {
-              show: share >= LABEL_MIN_SHARE,
-              position: "inside",
-              formatter: bin.label,
-              fontSize: fontPx(theme, "caption"),
-              color:
-                step >= DARK_FROM
-                  ? theme.palette.common.white
-                  : theme.palette.text.primary,
+              color: RANGE_COLORS[rampIndex(slot, chart.bins.length)],
+              borderRadius: [0, radius, radius, 0],
             },
           };
         }),
@@ -165,9 +149,9 @@ export default function MeasurementRanges({ charts }: Props) {
           <PanelNote>
             <InfoOutlined fontSize="small" aria-hidden />
             <span>
-              Each bar splits the participants with that measurement into value
-              ranges, lowest to highest. Hover over a segment for its
-              participant count.
+              Each bar is the share of participants with that measurement who
+              fall in the range, lowest to highest. Participants can be counted
+              in more than one range, so shares can add up to more than 100%.
             </span>
           </PanelNote>
         </>

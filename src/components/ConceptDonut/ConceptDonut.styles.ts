@@ -86,3 +86,11 @@ export const LegendButton = styled("button")(({ theme }) => ({
     outlineOffset: 2,
   },
 }));
+
+/** Centers the loading ring where the pie will be drawn. */
+export const SkeletonCenter = styled("div")({
+  height: "100%",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+});

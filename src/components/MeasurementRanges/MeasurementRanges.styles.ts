@@ -1,7 +1,7 @@
 import { styled } from "@mui/material";
 
 export const ChartArea = styled("div")({
-  height: 280,
+  height: 560,
 });
 
 /** Lower to higher values, read across the ramp. */
@@ -27,3 +27,24 @@ export const ScaleStep = styled("span", {
   borderRadius: 2,
   backgroundColor: color,
 }));
+
+/** The chart's height, split evenly between the loading rows. */
+export const SkeletonArea = styled(ChartArea)({
+  display: "flex",
+  flexDirection: "column",
+});
+
+/** One measurement while loading: its label beside its bars. */
+export const SkeletonRow = styled("div")(({ theme }) => ({
+  flex: 1,
+  display: "flex",
+  alignItems: "center",
+  gap: theme.spacing(2),
+}));
+
+export const SkeletonBars = styled("div")({
+  flex: 1,
+  display: "flex",
+  flexDirection: "column",
+  gap: 2,
+});

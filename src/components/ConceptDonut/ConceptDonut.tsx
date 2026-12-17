@@ -4,7 +4,7 @@ import { Button, useTheme } from "@mui/material";
 import { ArrowBack, ChevronRight, InfoOutlined } from "@mui/icons-material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { ECHARTS_FILL, SERIES_COLORS, echarts, fontPx } from "../../charts";
-import { percentOf } from "../../utils/summary";
+import { formatCount, percentOf } from "../../utils/summary";
 import type { ConceptCount } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
 import { Panel, PanelHeading, PanelNote } from "../Panel/Panel.styles";
@@ -73,6 +73,7 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
       ...shown.slice(0, COLORED).map((r, i) => ({
         name: r.label,
         value: r.count,
+        approximate: r.approximate,
         color: SERIES_COLORS[i],
         members: [] as ConceptCount[],
       })),
@@ -82,6 +83,7 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
               name: `Other (${rest.length})`,
               // Sum of counts; participants may be in several
               value: rest.reduce((sum, r) => sum + r.count, 0),
+              approximate: rest.some((r) => r.approximate),
               color: otherColor,
               members: rest,
             },
@@ -98,12 +100,12 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
       tooltip: {
         trigger: "item",
         formatter: ({ dataIndex }: { dataIndex: number }) => {
-          const { name, value, members } = slices[dataIndex];
+          const { name, value, approximate, members } = slices[dataIndex];
           // Other has no participant figure: summed counts overstate people
           const lines = members.length
             ? [`${members.length} more ${noun}`, "Click to view them"]
             : [
-                `${value.toLocaleString()} participants (${percentOf(value, total)}%)`,
+                `${formatCount(value, approximate)} participants (${percentOf(value, total)}%)`,
               ];
           return [name, ...lines].map(echarts.format.encodeHTML).join("<br/>");
         },
@@ -114,7 +116,9 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
           // Other sits at the upper left; shift right to leave room for its label
           center: ["58%", "50%"],
           radius: ["44%", "76%"],
-          label: { show: false },
+          // Labels sit at the chart's edge so Other stays inside it however
+          // narrow the column gets
+          label: { show: false, alignTo: "edge", edgeDistance: 4 },
           labelLine: { show: false },
           emphasis: { focus: "self", scale: true, scaleSize: 4 },
           itemStyle: {

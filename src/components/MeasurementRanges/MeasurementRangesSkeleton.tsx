@@ -1,6 +1,7 @@
 import { MutedSkeleton } from "../LoadingSkeleton";
 import { Panel } from "../Panel/Panel.styles";
 import {
+  BAR_THICKNESS,
   SkeletonArea,
   SkeletonBars,
   SkeletonRow,
@@ -27,7 +28,7 @@ export default function MeasurementRangesSkeleton() {
                   key={width}
                   variant="rounded"
                   width={width}
-                  height={8}
+                  height={BAR_THICKNESS}
                 />
               ))}
             </SkeletonBars>

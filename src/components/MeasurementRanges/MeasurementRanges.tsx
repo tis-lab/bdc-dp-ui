@@ -8,6 +8,7 @@ import type { MeasurementChart } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
 import { Panel, PanelHeading, PanelNote } from "../Panel/Panel.styles";
 import {
+  BAR_THICKNESS,
   ChartArea,
   Scale,
   ScaleStep,
@@ -19,8 +20,6 @@ import {
 export interface Props {
   charts: MeasurementChart[];
 }
-
-const BAR_WIDTH = 8;
 
 /** Spreads a measurement's bins across the ramp, lowest to highest. */
 const rampIndex = (bin: number, bins: number) =>
@@ -103,7 +102,7 @@ export default function MeasurementRanges({ charts }: Props) {
       },
       series: Array.from({ length: slots }, (_, slot) => ({
         type: "bar",
-        barWidth: BAR_WIDTH,
+        barWidth: BAR_THICKNESS,
         barGap: "25%",
         data: charts.map((chart) => {
           const bin = chart.bins[slot];

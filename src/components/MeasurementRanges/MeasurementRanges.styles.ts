@@ -1,7 +1,8 @@
 import { styled } from "@mui/material";
 
-// Height per bar, including the gap to the next
-const BAR_PITCH = 10;
+export const BAR_THICKNESS = 10;
+// Each bar plus the 25% gap ECharts leaves before the next
+const BAR_PITCH = BAR_THICKNESS * 1.25;
 // Padding above and below each measurement's bars
 const ROW_PADDING = 22;
 // Room for the percentage axis

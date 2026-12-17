@@ -8,12 +8,8 @@ import type {
   Counted,
   TermDictionary,
 } from "../api/graphql/schema";
-import {
-  MEASUREMENT_LABELS,
-  UNIT_LABELS,
-} from "../constants/measurementLabels";
 import { isApproximate, reportedCount } from "./summary";
-import { enumToLabel } from "./text";
+import { enumToLabel, ucumToLabel } from "./text";
 
 export const TOP_COUNT = 20;
 
@@ -111,18 +107,14 @@ const binLabel = ({ bin_low, bin_high }: MeasurementBin): string =>
       ? `≥${formatBound(bin_low)}`
       : `${formatBound(bin_low)}–${formatBound(bin_high)}`;
 
-const unitLabel = (unit: string | null): string | null =>
-  unit && (UNIT_LABELS[unit] ?? unit);
+// Name from terms, else the code in words: "GLUCOSE_IN_BLOOD" -> "Glucose in Blood"
+const measurementLabel = (terms: TermDictionary, code: string | null) =>
+  (code && terms[code]?.label) || enumToLabel(code ?? "Unknown");
 
-const measurementLabel = (m: MeasurementFacet, terms: TermDictionary) =>
-  (m.observation_type && MEASUREMENT_LABELS[m.observation_type]) ??
-  (m.observation_type && terms[m.observation_type]?.label) ??
-  enumToLabel(m.observation_type ?? "Unknown");
-
-/** Position in MEASUREMENT_LABELS; unlisted codes go last. */
-const knownOrder = (m: MeasurementFacet) => {
-  const i = Object.keys(MEASUREMENT_LABELS).indexOf(m.observation_type ?? "");
-  return i === -1 ? Infinity : i;
+// Units are carried on the group or its bins
+const unitOf = (m: MeasurementFacet): string | null => {
+  const unit = m.bin_unit ?? m.values?.find((v) => v.bin_unit)?.bin_unit;
+  return unit ? ucumToLabel(unit) : null;
 };
 
 /**
@@ -135,12 +127,9 @@ export const measurementCharts = (
 ): MeasurementChart[] =>
   (result.summary.measurements ?? [])
     .filter((m) => reportedCount(m) !== null)
-    .sort((a, b) => knownOrder(a) - knownOrder(b))
     .map((m) => ({
-      label: measurementLabel(m, result.terms),
-      unit: unitLabel(
-        m.bin_unit ?? m.values?.find((v) => v.bin_unit)?.bin_unit ?? null,
-      ),
+      label: measurementLabel(result.terms, m.observation_type),
+      unit: unitOf(m),
       measured: reportedCount(m) as number,
       approximate: isApproximate(m.count_mode),
       bins: [...(m.values ?? [])]

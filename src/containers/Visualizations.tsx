@@ -19,7 +19,7 @@ import {
 } from "../utils/visualizations";
 import { ChartGrid, FullWidth } from "./Visualizations.styles";
 
-// "Top 7 procedures": the count returned, up to TOP_COUNT
+// Counts the rows returned, up to TOP_COUNT
 const topTitle = (count: number, noun: string) =>
   count > 0 ? `Top ${count} ${noun}` : `Top ${noun}`;
 

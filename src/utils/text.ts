@@ -1,4 +1,4 @@
-const LOWERCASE_WORDS = new Set(["or", "and", "of"]);
+const LOWERCASE_WORDS = new Set(["or", "and", "of", "in"]);
 
 /** "BLACK_OR_AFRICAN_AMERICAN" -> "Black or African American". */
 export const enumToLabel = (code: string): string =>
@@ -11,6 +11,18 @@ export const enumToLabel = (code: string): string =>
         : word.charAt(0).toUpperCase() + word.slice(1),
     )
     .join(" ");
+
+/**
+ * UCUM unit as display text: "mm[Hg]" -> "mmHg", "mg/g{creat}" -> "mg/g creat",
+ * "mL/min/{1.73_m2}" -> "mL/min/1.73 m2".
+ */
+export const ucumToLabel = (unit: string): string =>
+  unit
+    .replace(/[[\]]/g, "")
+    .replace(/\{([^}]*)\}/g, (_, note: string, at: number, all: string) =>
+      at > 0 && all[at - 1] !== "/" ? ` ${note}` : note,
+    )
+    .replace(/_/g, " ");
 
 /** "RNAProduct" -> "RNA Product". */
 export const splitCamelCase = (id: string): string =>

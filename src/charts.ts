@@ -32,8 +32,8 @@ export const fontPx = (theme: Theme, variant: "body2" | "caption"): number => {
 };
 
 /**
- * Categorical hues in fixed order, validated for colour-vision deficiency on a
- * light surface. Never cycled: series past the last slot need another encoding.
+ * Distinct colors in fixed order, checked for color blindness on white.
+ * Don't reuse past the eighth item; group the rest (e.g. the pie's Other).
  */
 export const SERIES_COLORS = [
   "#257de0",
@@ -47,9 +47,8 @@ export const SERIES_COLORS = [
 ];
 
 /**
- * One blue, light to dark, for ordered ranges such as measurement bins.
- * Validated as an ordinal ramp: monotone lightness, visible steps, and the
- * lightest step still clears the light surface.
+ * Blues from light to dark for ordered ranges, lowest value lightest. Each
+ * step is distinguishable, and the lightest still shows on white.
  */
 export const RANGE_COLORS = [
   "#84b9f3",

@@ -149,7 +149,7 @@ describe("measurementCharts", () => {
     );
 
     expect(chart).toEqual({
-      label: "Fasting blood glucose",
+      label: "Fast Gluc Bld",
       unit: "mg/dL",
       measured: 900,
       approximate: false,
@@ -192,19 +192,24 @@ describe("measurementCharts", () => {
     ).toEqual([]);
   });
 
-  it("puts known measurements in a fixed order, with readable units", () => {
+  it("keeps the returned order, labelling from terms or the code", () => {
     const charts = measurementCharts(
-      withMeasurements([
-        measurementFacet("NEW_LAB", "mg/L", 10, []),
-        measurementFacet("BP_SYSTOLIC", "mm[Hg]", 10, []),
-        measurementFacet("GLUCOSE_IN_BLOOD", "mg/dL", 10, []),
-      ]),
+      visualizationOf({
+        terms: { BP_SYSTOLIC: { label: "Systolic blood pressure" } },
+        summary: {
+          conditions: null,
+          procedures: null,
+          measurements: [
+            measurementFacet("NEW_LAB", "mg/L", 10, []),
+            measurementFacet("BP_SYSTOLIC", "mm[Hg]", 10, []),
+          ],
+        },
+      }),
     );
 
     expect(charts.map((c) => [c.label, c.unit])).toEqual([
-      ["Blood glucose", "mg/dL"],
-      ["Systolic blood pressure", "mmHg"],
       ["New Lab", "mg/L"],
+      ["Systolic blood pressure", "mmHg"],
     ]);
   });
 });

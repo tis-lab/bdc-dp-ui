@@ -34,8 +34,9 @@ export default function MeasurementRanges({ charts }: Props) {
   const theme = useTheme();
   const titleId = useId();
 
+  const slots = Math.max(0, ...charts.map((c) => c.bins.length));
+
   const option = useMemo(() => {
-    const slots = Math.max(0, ...charts.map((c) => c.bins.length));
     const radius = theme.shape.borderRadius;
 
     return {
@@ -68,8 +69,6 @@ export default function MeasurementRanges({ charts }: Props) {
             .join("<br/>");
         },
       },
-      // One bar per range: participants can be counted in several ranges, so
-      // a measurement's shares don't sum to 100%
       xAxis: {
         type: "value",
         max: 100,
@@ -123,7 +122,7 @@ export default function MeasurementRanges({ charts }: Props) {
         }),
       })),
     };
-  }, [charts, theme]);
+  }, [charts, slots, theme]);
 
   return (
     <Panel as="section" aria-labelledby={titleId}>
@@ -139,7 +138,7 @@ export default function MeasurementRanges({ charts }: Props) {
             </ScaleSteps>
             Higher values
           </Scale>
-          <ChartArea>
+          <ChartArea rows={charts.length} bars={slots}>
             <ReactEChartsCore
               echarts={echarts}
               option={option}

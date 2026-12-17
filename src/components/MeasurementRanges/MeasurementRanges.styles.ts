@@ -1,8 +1,18 @@
 import { styled } from "@mui/material";
 
-export const ChartArea = styled("div")({
-  height: 560,
-});
+// Height per bar, including the gap to the next
+const BAR_PITCH = 10;
+// Padding above and below each measurement's bars
+const ROW_PADDING = 22;
+// Room for the percentage axis
+const AXIS_HEIGHT = 24;
+
+/** Grows with the measurements and their ranges. */
+export const ChartArea = styled("div", {
+  shouldForwardProp: (prop) => prop !== "rows" && prop !== "bars",
+})<{ rows: number; bars: number }>(({ rows, bars }) => ({
+  height: rows * (bars * BAR_PITCH + ROW_PADDING) + AXIS_HEIGHT,
+}));
 
 /** Lower to higher values, read across the ramp. */
 export const Scale = styled("div")(({ theme }) => ({
@@ -28,7 +38,6 @@ export const ScaleStep = styled("span", {
   backgroundColor: color,
 }));
 
-/** The chart's height, split evenly between the loading rows. */
 export const SkeletonArea = styled(ChartArea)({
   display: "flex",
   flexDirection: "column",

@@ -116,8 +116,7 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
           // Other sits at the upper left; shift right to leave room for its label
           center: ["58%", "50%"],
           radius: ["44%", "76%"],
-          // Labels sit at the chart's edge so Other stays inside it however
-          // narrow the column gets
+          // Keeps the Other label inside narrow columns
           label: { show: false, alignTo: "edge", edgeDistance: 4 },
           labelLine: { show: false },
           emphasis: { focus: "self", scale: true, scaleSize: 4 },

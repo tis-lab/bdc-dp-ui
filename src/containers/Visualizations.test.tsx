@@ -253,11 +253,11 @@ describe("Visualizations", () => {
       .map((li) => li.textContent);
     // 621 of the 1,131 with a systolic reading, not of the bins' sum
     expect(segments).toContainEqual(
-      expect.stringMatching(/^Systolic blood pressure <124: 54\.9/),
+      expect.stringMatching(/^Bp Systolic <124: 54\.9/),
     );
     // Open-ended top range: 444 of 1,131
     expect(segments).toContainEqual(
-      expect.stringMatching(/^Systolic blood pressure ≥146: 39\.2/),
+      expect.stringMatching(/^Bp Systolic ≥146: 39\.2/),
     );
   });
 });

@@ -6,8 +6,8 @@ import {
   SkeletonRow,
 } from "./MeasurementRanges.styles";
 
-// The diabetes-labs groups and their ranges
-const ROWS = 9;
+// Placeholder rows; the real count is known only once data loads
+const ROWS = 6;
 const BAR_WIDTHS = ["55%", "70%", "72%", "45%"];
 
 // ----------------------------------------------------------------------
@@ -17,7 +17,7 @@ export default function MeasurementRangesSkeleton() {
   return (
     <Panel aria-hidden>
       <MutedSkeleton variant="text" width="20%" />
-      <SkeletonArea>
+      <SkeletonArea rows={ROWS} bars={BAR_WIDTHS.length}>
         {Array.from({ length: ROWS }, (_, i) => (
           <SkeletonRow key={i}>
             <MutedSkeleton variant="text" width={140} />

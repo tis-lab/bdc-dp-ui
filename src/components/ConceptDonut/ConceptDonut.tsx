@@ -4,7 +4,7 @@ import { Button, useTheme } from "@mui/material";
 import { ArrowBack, ChevronRight, InfoOutlined } from "@mui/icons-material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { ECHARTS_FILL, SERIES_COLORS, echarts, fontPx } from "../../charts";
-import { formatCount, percentOf } from "../../utils/summary";
+import { formatCount, formatPercent } from "../../utils/summary";
 import type { ConceptCount } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
 import { Panel, PanelHeading, PanelNote } from "../Panel/Panel.styles";
@@ -70,11 +70,11 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
     const shown = rows.slice(offset);
     const rest = shown.slice(COLORED);
     return [
-      ...shown.slice(0, COLORED).map((r, i) => ({
-        name: r.label,
-        value: r.count,
-        approximate: r.approximate,
-        color: SERIES_COLORS[i],
+      ...shown.slice(0, COLORED).map((row, index) => ({
+        name: row.label,
+        value: row.count,
+        approximate: row.approximate,
+        color: SERIES_COLORS[index],
         members: [] as ConceptCount[],
       })),
       ...(rest.length > 0
@@ -82,8 +82,8 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
             {
               name: `Other (${rest.length})`,
               // Sum of counts; participants may be in several
-              value: rest.reduce((sum, r) => sum + r.count, 0),
-              approximate: rest.some((r) => r.approximate),
+              value: rest.reduce((sum, row) => sum + row.count, 0),
+              approximate: rest.some((row) => row.approximate),
               color: otherColor,
               members: rest,
             },
@@ -105,7 +105,7 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
           const lines = members.length
             ? [`${members.length} more ${noun}`, "Click to view them"]
             : [
-                `${formatCount(value, approximate)} participants (${percentOf(value, total)}%)`,
+                `${formatCount(value, approximate)} participants (${formatPercent(value, total)})`,
               ];
           return [name, ...lines].map(echarts.format.encodeHTML).join("<br/>");
         },
@@ -126,11 +126,11 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
             borderWidth: 2,
           },
           // Only Other is labelled, so the slice to select is visible without hovering
-          data: slices.map((s) => ({
-            name: s.name,
-            value: s.value,
-            itemStyle: { color: s.color },
-            ...(s.members.length > 0 && {
+          data: slices.map((slice) => ({
+            name: slice.name,
+            value: slice.value,
+            itemStyle: { color: slice.color },
+            ...(slice.members.length > 0 && {
               label: {
                 show: true,
                 position: "outside",
@@ -144,7 +144,7 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
                 show: true,
                 length: 10,
                 length2: 8,
-                lineStyle: { color: s.color, width: 2 },
+                lineStyle: { color: slice.color, width: 2 },
               },
               // Series-level emphasis would hide them on hover
               emphasis: { label: { show: true }, labelLine: { show: true } },
@@ -203,29 +203,29 @@ export default function ConceptDonut({ title, noun, rows, total }: Props) {
             />
           </ChartArea>
           <Legend aria-label={`${title} legend`}>
-            {slices.map((s, i) => (
+            {slices.map((slice, index) => (
               <LegendItem
-                key={s.name}
-                dimmed={active !== null && active !== i}
-                onMouseEnter={() => highlight(i)}
+                key={`${index}-${slice.name}`}
+                dimmed={active !== null && active !== index}
+                onMouseEnter={() => highlight(index)}
                 onMouseLeave={() => highlight(null)}
               >
-                <Swatch color={s.color} aria-hidden />
-                {s.members.length > 0 ? (
+                <Swatch color={slice.color} aria-hidden />
+                {slice.members.length > 0 ? (
                   <LegendButton
                     type="button"
                     onClick={() => {
                       highlight(null);
                       drillTo(depth + 1);
                     }}
-                    onFocus={() => highlight(i)}
+                    onFocus={() => highlight(index)}
                     onBlur={() => highlight(null)}
                   >
-                    View {s.members.length} more {noun}
+                    View {slice.members.length} more {noun}
                     <ChevronRight fontSize="small" aria-hidden />
                   </LegendButton>
                 ) : (
-                  <LegendName title={s.name}>{s.name}</LegendName>
+                  <LegendName title={slice.name}>{slice.name}</LegendName>
                 )}
               </LegendItem>
             ))}

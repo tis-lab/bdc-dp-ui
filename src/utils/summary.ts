@@ -75,6 +75,12 @@ export const formatCount = (count: number, approximate: boolean): string =>
 export const percentOf = (count: number, total: number | null): number =>
   total && total > 0 ? Math.round((count / total) * 100) : 0;
 
+// "51%"; "<1%" when a nonzero count rounds to 0.
+export const formatPercent = (count: number, total: number | null): string => {
+  const percent = percentOf(count, total);
+  return percent === 0 && count > 0 && total ? "<1%" : `${percent}%`;
+};
+
 // returns true when count_mode is "OBFUSCATED"
 export const isApproximate = (mode: CountMode | null): boolean =>
   mode === "OBFUSCATED";

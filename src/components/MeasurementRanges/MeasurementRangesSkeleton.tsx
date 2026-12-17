@@ -19,8 +19,8 @@ export default function MeasurementRangesSkeleton() {
     <Panel aria-hidden>
       <MutedSkeleton variant="text" width="20%" />
       <SkeletonArea rows={ROWS} bars={BAR_WIDTHS.length}>
-        {Array.from({ length: ROWS }, (_, i) => (
-          <SkeletonRow key={i}>
+        {Array.from({ length: ROWS }, (_, index) => (
+          <SkeletonRow key={index}>
             <MutedSkeleton variant="text" width={140} />
             <SkeletonBars>
               {BAR_WIDTHS.map((width) => (

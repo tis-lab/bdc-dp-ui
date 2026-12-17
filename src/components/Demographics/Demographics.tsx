@@ -6,7 +6,7 @@ import {
   cohortTotals,
   COUNTS_PRIVACY_NOTE,
   formatCount,
-  percentOf,
+  formatPercent,
   statusText,
   type CategoryCount,
   type CohortTotals,
@@ -113,7 +113,7 @@ const Breakdown = ({ totals }: { totals: CohortTotals }) => {
             const n = formatCount(r.count, r.approximate);
             return total === null
               ? n
-              : `{n|${n}} {pct|· ${percentOf(r.count, total)}%}`;
+              : `{n|${n}} {pct|· ${formatPercent(r.count, total)}}`;
           }),
           axisLine: { show: false },
           axisTick: { show: false },

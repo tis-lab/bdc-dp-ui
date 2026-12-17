@@ -24,8 +24,8 @@ export default function ConceptDonutSkeleton() {
           </SkeletonCenter>
         </ChartArea>
         <Legend>
-          {Array.from({ length: LEGEND_ROWS }, (_, i) => (
-            <MutedSkeleton key={i} variant="text" width="80%" />
+          {Array.from({ length: LEGEND_ROWS }, (_, index) => (
+            <MutedSkeleton key={index} variant="text" width="80%" />
           ))}
         </Legend>
       </Layout>

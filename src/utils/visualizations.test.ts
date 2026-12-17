@@ -89,8 +89,8 @@ describe("topConditions", () => {
   it("keeps the top twenty", () => {
     const result = visualizationOf({
       summary: {
-        conditions: Array.from({ length: 22 }, (_, i) =>
-          conditionFacet(`C${i}`, i + 1),
+        conditions: Array.from({ length: 22 }, (_, index) =>
+          conditionFacet(`C${index}`, index + 1),
         ),
         procedures: null,
         measurements: null,
@@ -207,7 +207,7 @@ describe("measurementCharts", () => {
       }),
     );
 
-    expect(charts.map((c) => [c.label, c.unit])).toEqual([
+    expect(charts.map((chart) => [chart.label, chart.unit])).toEqual([
       ["New Lab", "mg/L"],
       ["Systolic blood pressure", "mmHg"],
     ]);

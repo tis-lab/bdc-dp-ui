@@ -59,7 +59,10 @@ const withDiabetes: Criteria = {
 };
 
 /** Twenty conditions, "Condition 1" the largest; their counts fall by 20. */
-const CONDITIONS = Array.from({ length: 20 }, (_, i) => `MONDO:${i + 1}`);
+const CONDITIONS = Array.from(
+  { length: 20 },
+  (_, index) => `MONDO:${index + 1}`,
+);
 
 const cohort = visualizationOf({
   participant_count: 1223,

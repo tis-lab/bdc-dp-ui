@@ -3,7 +3,7 @@ import { useTheme } from "@mui/material";
 import { InfoOutlined } from "@mui/icons-material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { ECHARTS_FILL, RANGE_COLORS, echarts, fontPx } from "../../charts";
-import { formatCount, percentOf, statusText } from "../../utils/summary";
+import { formatCount, formatPercent, statusText } from "../../utils/summary";
 import type { MeasurementChart } from "../../utils/visualizations";
 import EmptyState from "../EmptyState";
 import { Panel, PanelHeading, PanelNote } from "../Panel/Panel.styles";
@@ -33,7 +33,7 @@ export default function MeasurementRanges({ charts }: Props) {
   const theme = useTheme();
   const titleId = useId();
 
-  const slots = Math.max(0, ...charts.map((c) => c.bins.length));
+  const slots = Math.max(0, ...charts.map((chart) => chart.bins.length));
 
   const option = useMemo(() => {
     const radius = theme.shape.borderRadius;
@@ -62,7 +62,7 @@ export default function MeasurementRanges({ charts }: Props) {
             `${chart.label}: ${bin.label}${unitSuffix(chart.unit)}`,
             bin.count === null
               ? statusText(bin.status).message
-              : `${formatCount(bin.count, bin.approximate)} participants (${percentOf(bin.count, chart.measured)}% of ${measured} measured)`,
+              : `${formatCount(bin.count, bin.approximate)} participants (${formatPercent(bin.count, chart.measured)} of ${measured} measured)`,
           ]
             .map(echarts.format.encodeHTML)
             .join("<br/>");
@@ -81,7 +81,7 @@ export default function MeasurementRanges({ charts }: Props) {
       yAxis: {
         type: "category",
         inverse: true,
-        data: charts.map((c) => c.label),
+        data: charts.map((chart) => chart.label),
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {

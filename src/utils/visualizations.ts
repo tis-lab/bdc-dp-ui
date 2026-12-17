@@ -67,7 +67,7 @@ const topConcepts = (
             },
           ];
     })
-    .sort((a, b) => b.count - a.count)
+    .sort((first, second) => second.count - first.count)
     .slice(0, limit);
 
 export const topConditions = (
@@ -75,9 +75,9 @@ export const topConditions = (
   limit = TOP_COUNT,
 ): ConceptCount[] =>
   topConcepts(
-    (result.summary.conditions ?? []).map((c) => ({
-      ...c,
-      concept: c.condition_concept,
+    (result.summary.conditions ?? []).map((condition) => ({
+      ...condition,
+      concept: condition.condition_concept,
     })),
     result.terms,
     limit,
@@ -88,16 +88,16 @@ export const topProcedures = (
   limit = TOP_COUNT,
 ): ConceptCount[] =>
   topConcepts(
-    (result.summary.procedures ?? []).map((p) => ({
-      ...p,
-      concept: p.procedure_concept,
+    (result.summary.procedures ?? []).map((procedure) => ({
+      ...procedure,
+      concept: procedure.procedure_concept,
     })),
     result.terms,
     limit,
   );
 
-const formatBound = (n: number) =>
-  n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const formatBound = (value: number) =>
+  value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
 /** "<82.1", "82.1–106.3" or "≥131.8"; either end of a bin may be open. */
 const binLabel = ({ bin_low, bin_high }: MeasurementBin): string =>
@@ -112,8 +112,10 @@ const measurementLabel = (terms: TermDictionary, code: string | null) =>
   (code && terms[code]?.label) || enumToLabel(code ?? "Unknown");
 
 // Units are carried on the group or its bins
-const unitOf = (m: MeasurementFacet): string | null => {
-  const unit = m.bin_unit ?? m.values?.find((v) => v.bin_unit)?.bin_unit;
+const unitOf = (measurement: MeasurementFacet): string | null => {
+  const unit =
+    measurement.bin_unit ??
+    measurement.values?.find((bin) => bin.bin_unit)?.bin_unit;
   return unit ? ucumToLabel(unit) : null;
 };
 
@@ -126,14 +128,17 @@ export const measurementCharts = (
   result: CohortVisualizationResult,
 ): MeasurementChart[] =>
   (result.summary.measurements ?? [])
-    .filter((m) => reportedCount(m) !== null)
-    .map((m) => ({
-      label: measurementLabel(result.terms, m.observation_type),
-      unit: unitOf(m),
-      measured: reportedCount(m) as number,
-      approximate: isApproximate(m.count_mode),
-      bins: [...(m.values ?? [])]
-        .sort((a, b) => (a.bin_low ?? -Infinity) - (b.bin_low ?? -Infinity))
+    .filter((measurement) => reportedCount(measurement) !== null)
+    .map((measurement) => ({
+      label: measurementLabel(result.terms, measurement.observation_type),
+      unit: unitOf(measurement),
+      measured: reportedCount(measurement) as number,
+      approximate: isApproximate(measurement.count_mode),
+      bins: [...(measurement.values ?? [])]
+        .sort(
+          (first, second) =>
+            (first.bin_low ?? -Infinity) - (second.bin_low ?? -Infinity),
+        )
         .map((bin) => ({
           label: binLabel(bin),
           count: reportedCount(bin),

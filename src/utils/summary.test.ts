@@ -3,6 +3,7 @@ import {
   cohortTotals,
   formatCount,
   isApproximate,
+  formatPercent,
   percentOf,
   statusText,
 } from "./summary";
@@ -89,6 +90,21 @@ describe("percentOf", () => {
     expect(percentOf(0, 0)).toBe(0);
     expect(percentOf(10, 0)).toBe(0);
     expect(percentOf(10, null)).toBe(0);
+  });
+});
+
+describe("formatPercent", () => {
+  it("adds the percent sign", () => {
+    expect(formatPercent(480, 940)).toBe("51%");
+  });
+
+  it("shows <1% when a nonzero count rounds to 0", () => {
+    expect(formatPercent(4, 1223)).toBe("<1%");
+  });
+
+  it("keeps 0% for a zero count or no total", () => {
+    expect(formatPercent(0, 940)).toBe("0%");
+    expect(formatPercent(10, null)).toBe("0%");
   });
 });
 

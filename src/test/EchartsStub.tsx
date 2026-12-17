@@ -7,9 +7,14 @@
  *  - items with their own names:  series.data = [{ name: "Female", value: 480 }]
  *  - plain numbers named by a category axis:  yAxis.data = ["Female"], series.data = [480]
  */
-type Item = number | { name?: string; value: number };
-type Series = { data?: Item[] };
-type Axis = { data?: string[] };
+type Item = number | { name?: string; value: number; [key: string]: unknown };
+type Formatter = (params: {
+  name?: string;
+  value: number;
+  data: Item;
+}) => string;
+type Series = { data?: Item[]; label?: { formatter?: unknown } };
+type Axis = { data?: string[]; position?: string };
 type Option = {
   series?: Series | Series[];
   xAxis?: Axis | Axis[];
@@ -19,6 +24,8 @@ type Option = {
 const toList = <T,>(value: T | T[] | undefined): T[] =>
   ([] as T[]).concat(value ?? []);
 
+const plain = (text: string) => text.replace(/\{\w+\|([^}]*)\}/g, "$1");
+
 export default function EChartsStub({ option }: { option: Option }) {
   // Horizontal bars put the categories on the y axis, vertical bars on the x axis
   const categories =
@@ -26,18 +33,33 @@ export default function EChartsStub({ option }: { option: Option }) {
       (axis) => axis.data?.length,
     )?.data ?? [];
 
-  const rows = toList(option.series).flatMap((series) =>
-    (series.data ?? []).map((item, i) =>
-      typeof item === "number"
-        ? { name: categories[i], value: item }
-        : { name: item.name ?? categories[i], value: item.value },
-    ),
-  );
+  const valueLabels = toList(option.yAxis).find(
+    (axis) => axis.position === "right" && axis.data?.length,
+  )?.data;
+
+  const rows = toList(option.series).flatMap((series) => {
+    // Only function formatters are run; ECharts' string templates are ignored here.
+    const format =
+      typeof series.label?.formatter === "function"
+        ? (series.label.formatter as Formatter)
+        : undefined;
+
+    return (series.data ?? []).map((item, i) => {
+      const name =
+        typeof item === "number" ? categories[i] : (item.name ?? categories[i]);
+      const value = typeof item === "number" ? item : item.value;
+      const label =
+        format?.({ name, value, data: item }) ??
+        (valueLabels?.[i] === undefined ? undefined : plain(valueLabels[i]));
+      return { name, value, label };
+    });
+  });
 
   return (
     <ul data-testid="echarts-stub">
       {rows.map((row, i) => (
-        <li key={i}>{`${row.name}: ${row.value}`}</li>
+        // The bar's label, as ECharts would draw it, goes in `title`.
+        <li key={i} title={row.label}>{`${row.name}: ${row.value}`}</li>
       ))}
     </ul>
   );

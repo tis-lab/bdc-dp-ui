@@ -1,14 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CriteriaSection from "./CriteriaSection";
-import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../../api/graphql/queries/resolveTerms";
+import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
 import {
   DEFAULT_VALUE_REFINEMENT,
   type ValueRefinementValue,
 } from "../Refinement/ValueRefinement";
+import { getSearchItemKey } from "../../utils/searchItem";
 
 const hypertension: SearchItem = {
   __typename: "Term",
@@ -37,6 +35,7 @@ describe("CriteriaSection", () => {
         emptyText="No inclusion criteria added"
         items={[]}
         onRemove={jest.fn()}
+        selection="include"
       />,
     );
 
@@ -54,6 +53,7 @@ describe("CriteriaSection", () => {
         title="Include"
         items={[hypertension, systolicBp]}
         onRemove={jest.fn()}
+        selection="include"
       />,
     );
 
@@ -72,6 +72,7 @@ describe("CriteriaSection", () => {
         emptyText="No criteria added"
         items={[hypertension]}
         onRemove={jest.fn()}
+        selection="include"
       />,
     );
 
@@ -89,6 +90,7 @@ describe("CriteriaSection", () => {
         title="Exclude"
         items={[hypertension, systolicBp]}
         onRemove={onRemove}
+        selection="exclude"
       />,
     );
 
@@ -105,6 +107,7 @@ describe("CriteriaSection", () => {
         emptyText="No criteria added"
         items={[hypertension]}
         onRemove={jest.fn()}
+        selection="include"
       >
         <button type="button">Match all</button>
       </CriteriaSection>,
@@ -119,6 +122,26 @@ describe("CriteriaSection", () => {
   });
 
   describe("refinement", () => {
+    // Only measurements with known units get value inputs; see unitsFor.
+    const glucose: SearchItem = {
+      __typename: "Term",
+      id: "OMOP:4156660",
+      label: "Glucose",
+      category: "biolink:ClinicalMeasurement",
+      description: null,
+      synonyms: null,
+      bdc: { studyCount: 0, studies: [], variableNames: [] },
+    };
+    // The same code as glucose, as a BDC concept.
+    const glucoseBdc: SearchItem = {
+      __typename: "BdcConcept",
+      conceptType: "OMOP:4156660",
+      displayLabel: "Fasting glucose",
+      bdchmType: "observation",
+      studyCount: 12,
+      studies: [],
+    };
+
     const valueInputs = () =>
       screen.queryAllByRole("spinbutton", { name: "Value" });
 
@@ -129,32 +152,50 @@ describe("CriteriaSection", () => {
         <CriteriaSection
           title="Include"
           emptyText="No criteria added"
-          items={[hypertension, systolicBp]}
+          items={[glucose, glucoseBdc]}
           onRemove={jest.fn()}
+          selection="include"
           {...props}
         />,
       );
 
     it("is hidden by default, even with a handler", () => {
       renderSection({ onRefinementChange: jest.fn() });
+
       expect(valueInputs()).toHaveLength(0);
+      expect(screen.queryByRole("table")).toBeNull();
     });
 
     it("is hidden without a handler, even when requested", () => {
       renderSection({ showRefinement: true });
-      expect(valueInputs()).toHaveLength(0);
-    });
 
-    it("shows one input per item", () => {
-      renderSection({ showRefinement: true, onRefinementChange: jest.fn() });
-      expect(valueInputs()).toHaveLength(2);
+      expect(valueInputs()).toHaveLength(0);
+      expect(screen.queryByRole("table")).toBeNull();
     });
 
     it("renders the items as a table instead of cards", () => {
       renderSection({ showRefinement: true, onRefinementChange: jest.fn() });
 
       expect(screen.getByRole("table")).toBeInTheDocument();
+      // A header row plus one row per item.
       expect(screen.getAllByRole("row")).toHaveLength(3);
+      expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    });
+
+    it("shows a value input for each measurement", () => {
+      renderSection({ showRefinement: true, onRefinementChange: jest.fn() });
+      expect(valueInputs()).toHaveLength(2);
+    });
+
+    it("shows a condition as present, with no value input", () => {
+      renderSection({
+        items: [hypertension],
+        showRefinement: true,
+        onRefinementChange: jest.fn(),
+      });
+
+      expect(screen.getByText("Present")).toBeInTheDocument();
+      expect(valueInputs()).toHaveLength(0);
     });
 
     it("keeps the title, count and children in the header", () => {
@@ -169,7 +210,7 @@ describe("CriteriaSection", () => {
       expect(within(region).getByText("Match controls")).toBeInTheDocument();
     });
 
-    it("shows the empty text and no inputs when there are no items", () => {
+    it("shows the empty text and no table when there are no items", () => {
       renderSection({
         items: [],
         showRefinement: true,
@@ -177,11 +218,11 @@ describe("CriteriaSection", () => {
       });
 
       expect(screen.getByText("No criteria added")).toBeInTheDocument();
-      expect(valueInputs()).toHaveLength(0);
+      expect(screen.queryByRole("table")).toBeNull();
     });
 
-    it("looks up each card's value by item key, not by code", () => {
-      // hypertension and systolicBp share the code HP:0000822
+    it("looks up each row's value by item key, not by code", () => {
+      // glucose and glucoseBdc share the code OMOP:4156660
       const saved: ValueRefinementValue = {
         ...DEFAULT_VALUE_REFINEMENT,
         value: 120,
@@ -189,12 +230,12 @@ describe("CriteriaSection", () => {
       renderSection({
         showRefinement: true,
         onRefinementChange: jest.fn(),
-        refinements: { [getSearchItemKey(systolicBp)]: saved },
+        refinements: { [getSearchItemKey(glucoseBdc)]: saved },
       });
 
-      const [hypertensionInput, systolicInput] = valueInputs();
-      expect(hypertensionInput).toHaveValue(null);
-      expect(systolicInput).toHaveValue(120);
+      const [glucoseInput, glucoseBdcInput] = valueInputs();
+      expect(glucoseInput).toHaveValue(null);
+      expect(glucoseBdcInput).toHaveValue(120);
     });
 
     it("reports a change with the item that was edited", async () => {
@@ -205,10 +246,26 @@ describe("CriteriaSection", () => {
       await user.type(valueInputs()[1], "9");
 
       expect(onRefinementChange).toHaveBeenCalledTimes(1);
-      expect(onRefinementChange).toHaveBeenCalledWith(systolicBp, {
+      expect(onRefinementChange).toHaveBeenCalledWith(glucoseBdc, {
         ...DEFAULT_VALUE_REFINEMENT,
         value: 9,
       });
+    });
+
+    it("removes through the row's named Remove button", async () => {
+      const user = userEvent.setup();
+      const onRemove = jest.fn();
+      renderSection({
+        showRefinement: true,
+        onRefinementChange: jest.fn(),
+        onRemove,
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: "Remove Fasting glucose" }),
+      );
+
+      expect(onRemove).toHaveBeenCalledWith(glucoseBdc);
     });
   });
 });

@@ -1,9 +1,5 @@
-import { formatChipValue, formatSummary } from "./formatChipValue";
-import type {
-  FilterValue,
-  MultiDef,
-  RangeDef,
-} from "../components/AdditionalFilters/AdditionalFilters";
+import { FilterValue, MultiDef, RangeDef } from "./filters";
+import { formatChipValue } from "./formatChipValue";
 
 // ----------------------------------------------------------------------
 
@@ -86,29 +82,5 @@ describe("formatChipValue", () => {
     it("returns an empty string for a multi def with a range value", () => {
       expect(formatChipValue(race, range("between", 1, 2))).toBe("");
     });
-  });
-});
-
-describe("formatSummary", () => {
-  it.each([
-    ["between", 40, 75, "Age is 40–75 years"],
-    ["gte", 40, null, "Age ≥ 40 years"],
-    ["lte", null, 75, "Age ≤ 75 years"],
-  ] as const)("describes a %s range", (op, min, max, expected) => {
-    expect(formatSummary(age, range(op, min, max))).toBe(expected);
-  });
-
-  it.each([
-    [["Asian"], "include", "Race is Asian"],
-    [["Asian", "White"], "include", "Race is any of Asian, White"],
-    [["White"], "exclude", "Race is not White"],
-    [["Asian", "White"], "exclude", "Race is none of Asian, White"],
-  ] as const)("describes %j (%s)", (values, mode, expected) => {
-    expect(formatSummary(race, multi([...values], mode))).toBe(expected);
-  });
-
-  it("returns an empty string for a mismatched value", () => {
-    expect(formatSummary(age, multi(["Asian"]))).toBe("");
-    expect(formatSummary(race, range("gte", 1, null))).toBe("");
   });
 });

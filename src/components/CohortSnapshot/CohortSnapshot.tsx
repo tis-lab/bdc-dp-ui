@@ -1,9 +1,14 @@
 import { useId, useMemo } from "react";
 import { Alert, AlertTitle, Typography, useTheme } from "@mui/material";
 import ReactEChartsCore from "echarts-for-react/lib/core";
-import { SummaryResponse } from "../../api/graphql/queries/cohortSummary";
 import { ECHARTS_FILL, echarts } from "../../charts";
-import { cohortTotals, SUMMED_TOTALS_NOTE } from "../../utils/summary";
+import {
+  cohortTotals,
+  COUNTS_PRIVACY_NOTE,
+  formatCount,
+  isApproximate,
+  statusText,
+} from "../../utils/summary";
 import { MutedSkeleton } from "../LoadingSkeleton";
 import { PanelSection, PanelTitle } from "../Panel/Panel.styles";
 import {
@@ -13,14 +18,16 @@ import {
   DonutCenter,
   SnapshotFooter,
 } from "./CohortSnapshot.styles";
+import { CountMode } from "../../api/graphql/schema";
+import { CohortSummaryResult } from "../../api/graphql/queries/cohortSummary";
 
 // ----------------------------------------------------------------------
 
 export interface Props {
   /** Summary for the current criteria; absent shows the available total. */
-  filteredSummary?: SummaryResponse | null;
+  filteredSummary?: CohortSummaryResult | null;
   /** null when unavailable. */
-  availableTotal: number | null;
+  availableTotal: { count: number; mode: CountMode | null } | null;
   /** First load only. */
   isLoading?: boolean;
   error?: Error | null;
@@ -39,11 +46,17 @@ export default function CohortSnapshot({
 
   const totals = filteredSummary && cohortTotals(filteredSummary);
   const noMatch = filteredSummary === null;
+
+  const availableCount = availableTotal?.count ?? null;
+  const availableApproximate = isApproximate(availableTotal?.mode ?? null);
+
   const cohortCount = noMatch
     ? null
     : totals
       ? totals.participants
-      : availableTotal;
+      : availableCount;
+  const cohortApproximate = totals ? totals.approximate : availableApproximate;
+  const cohortStatus = totals ? totals.status : null;
 
   const donut = useMemo(
     () => ({
@@ -64,7 +77,7 @@ export default function CohortSnapshot({
             },
             {
               name: "Not in cohort",
-              value: Math.max((availableTotal ?? 0) - (cohortCount ?? 0), 0),
+              value: Math.max((availableCount ?? 0) - (cohortCount ?? 0), 0),
               itemStyle: { color: theme.palette.grey[300] },
             },
           ],
@@ -83,6 +96,9 @@ export default function CohortSnapshot({
             Based on current cohort
           </Typography>
         )}
+        {!filteredSummary && isLoading && (
+          <MutedSkeleton variant="text" width="45%" />
+        )}
       </div>
 
       {error ? (
@@ -91,15 +107,23 @@ export default function CohortSnapshot({
           {error.message}
         </Alert>
       ) : isLoading ? (
-        <Donut role="progressbar" aria-label="Loading cohort snapshot">
-          <DonutCenter>
-            <MutedSkeleton
-              variant="circular"
-              width={DONUT_SIZE}
-              height={DONUT_SIZE}
-            />
-          </DonutCenter>
-        </Donut>
+        <>
+          <Donut role="progressbar" aria-label="Loading cohort snapshot">
+            <DonutCenter>
+              <MutedSkeleton
+                variant="circular"
+                width={DONUT_SIZE}
+                height={DONUT_SIZE}
+              />
+            </DonutCenter>
+          </Donut>
+          <SnapshotFooter>
+            <MutedSkeleton variant="text" width={80} />
+          </SnapshotFooter>
+          <Typography variant="caption" color="text.secondary" textAlign="left">
+            {COUNTS_PRIVACY_NOTE}
+          </Typography>
+        </>
       ) : (
         <>
           <Donut>
@@ -114,37 +138,52 @@ export default function CohortSnapshot({
                   No summary for this selection
                 </Typography>
               ) : cohortCount === null ? (
-                <Typography variant="body1" component="p">
-                  Not available
-                </Typography>
+                <>
+                  <Typography variant="h4" component="p">
+                    {totals?.status === "BELOW_MIN_COUNT" && filteredSummary
+                      ? `< ${filteredSummary.min_count}`
+                      : "—"}
+                  </Typography>
+                </>
               ) : (
                 <Typography variant="h4" component="p">
-                  {cohortCount.toLocaleString()}
+                  {formatCount(cohortCount, cohortApproximate)}
                 </Typography>
               )}
               <DonutCaption variant="caption">
                 Estimated Participants
               </DonutCaption>
-              {filteredSummary && availableTotal !== null && (
+              {filteredSummary && availableCount !== null && (
                 <DonutCaption variant="caption" color="text.secondary">
-                  of {availableTotal.toLocaleString()} available
+                  of {formatCount(availableCount, availableApproximate)}{" "}
+                  available
                 </DonutCaption>
               )}
             </DonutCenter>
           </Donut>
 
           <SnapshotFooter>
-            {totals && (
+            {totals && totals.studies !== null && (
               <Typography variant="body2">
                 Studies: <strong>{totals.studies}</strong>
               </Typography>
             )}
-            <Typography variant="caption" color="text.secondary">
-              Participant count is estimated until query is executed
-            </Typography>
+            {!noMatch && cohortCount === null && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                textAlign="center"
+              >
+                {statusText(cohortStatus).message}
+              </Typography>
+            )}
             {totals && (
-              <Typography variant="caption" color="text.secondary">
-                {SUMMED_TOTALS_NOTE}
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                textAlign="left"
+              >
+                {COUNTS_PRIVACY_NOTE}
               </Typography>
             )}
           </SnapshotFooter>

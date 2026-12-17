@@ -39,8 +39,6 @@ export interface ResolveTermsVariables {
   offset: number;
 }
 
-// Nullability mirrors the GraphQL schema.
-
 // `studyCount`: studies the concept is harmonized in, not data availability.
 export interface BdcCoverage {
   studyCount: number;
@@ -67,7 +65,8 @@ export interface Term {
 
 // BDC concepts come first in `items`, followed by terms.
 export type SearchItem =
-  ({ __typename: "BdcConcept" } & BdcConcept) | ({ __typename: "Term" } & Term);
+  | ({ __typename: "BdcConcept" } & BdcConcept)
+  | ({ __typename: "Term" } & Term);
 
 export interface TermsPage {
   items: SearchItem[];
@@ -80,10 +79,4 @@ export interface TermsPage {
 
 export interface ResolveTermsData {
   terms: TermsPage | null;
-}
-
-export function getSearchItemKey(item: SearchItem): string {
-  return item.__typename === "BdcConcept"
-    ? `BdcConcept:${item.conceptType}`
-    : `Term:${item.id}`;
 }

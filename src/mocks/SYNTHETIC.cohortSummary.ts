@@ -1,469 +1,372 @@
-// SYNTHETIC: illustrative counts for two fictional studies, not derived from
-// participant data. Class-first copies of schema/examples/SYNTHETIC.SummaryResponse-*.yaml,
-// used only as fixed responses in tests; the app reads the summary API.
-import type { SummaryResponse } from "../api/graphql/queries/cohortSummary";
+// SYNTHETIC: fictional study data, not derived from participant data.
+// Generated from tis-lab/study-palette@884d71d schema/examples/profiles/*.yaml,
+// keeping only the fields COHORT_SUMMARY_QUERY and AVAILABLE_PARTICIPANTS_QUERY
+// select. Counts are obfuscated by the profile generator. Regenerate rather than
+// hand-edit when the examples change.
+import type {
+  AvailableParticipantsData,
+  CohortSummaryResult,
+} from "../api/graphql/queries/cohortSummary";
 
-/** Converted in full from schema/examples/SYNTHETIC.SummaryResponse-overview.yaml. */
-export const overviewSummary: SummaryResponse = {
+/**
+ * Page-load total on /open (public tier), as useAvailableParticipants receives it.
+ * Source: SYNTHETIC.SummaryResponse-overview-public-totals.yaml
+ */
+export const overviewAvailable: NonNullable<
+  AvailableParticipantsData["search"]
+> = {
+  count_mode: "OBFUSCATED",
+  count_status: "REPORTED",
+  participant_count: 2251,
+};
+
+/**
+ * Type 2 diabetes cohort, authenticated tier, totals profile. Withheld and
+ * below-threshold values are left out entirely (here: sex MALE and UNKNOWN).
+ * Source: SYNTHETIC.SummaryResponse-t2d-authenticated-totals.yaml
+ */
+export const t2dSummary: CohortSummaryResult = {
   release: "example-release",
-  filter: [],
-  focus: [],
   min_count: 10,
+  suppressed_study_count: 0,
+  participant_count: 937,
+  count_mode: "OBFUSCATED",
+  count_status: "REPORTED",
   studies: [
     {
       research_study: "palette:study_one",
-      participant_count: 1200,
-      name: "Example Study One",
     },
     {
       research_study: "palette:study_two",
-      participant_count: 1050,
-      name: "Example Study Two",
     },
   ],
   summary: {
     demographics: [
       {
-        id: "palette:demography/sex",
         summarized_slot: "sex",
-        studies: [
-          {
-            research_study: "palette:study_one",
-            participant_count: 1200,
-          },
-          {
-            research_study: "palette:study_two",
-            participant_count: 1050,
-          },
-        ],
         values: [
           {
             id: "palette:demography/sex/FEMALE",
-            summarized_slot: "sex",
             sex: "FEMALE",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 610,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 560,
-              },
-            ],
+            race: null,
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 482,
+          },
+        ],
+      },
+      {
+        summarized_slot: "race",
+        values: [
+          {
+            id: "palette:demography/race/WHITE",
+            sex: null,
+            race: ["WHITE"],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 513,
+          },
+          {
+            id: "palette:demography/race/BLACK_OR_AFRICAN_AMERICAN",
+            sex: null,
+            race: ["BLACK_OR_AFRICAN_AMERICAN"],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 233,
+          },
+          {
+            id: "palette:demography/race/ASIAN",
+            sex: null,
+            race: ["ASIAN"],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 44,
+          },
+          {
+            id: "palette:demography/race/AMERICAN_INDIAN_OR_ALASKA_NATIVE",
+            sex: null,
+            race: ["AMERICAN_INDIAN_OR_ALASKA_NATIVE"],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 50,
+          },
+          {
+            id: "palette:demography/race/MIDDLE_EASTERN_OR_NORTH_AFRICAN",
+            sex: null,
+            race: ["MIDDLE_EASTERN_OR_NORTH_AFRICAN"],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 45,
+          },
+          {
+            id: "palette:demography/race/NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER",
+            sex: null,
+            race: ["NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER"],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 44,
+          },
+        ],
+      },
+      {
+        summarized_slot: "ethnicity",
+        values: [
+          {
+            id: "palette:demography/ethnicity/HISPANIC_OR_LATINO",
+            sex: null,
+            race: null,
+            ethnicity: "HISPANIC_OR_LATINO",
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 140,
+          },
+          {
+            id: "palette:demography/ethnicity/NOT_HISPANIC_OR_LATINO",
+            sex: null,
+            race: null,
+            ethnicity: "NOT_HISPANIC_OR_LATINO",
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 797,
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/**
+ * The same cohort as a breakdown profile: withheld and below-threshold values
+ * are listed with their count_status and no count.
+ * Source: SYNTHETIC.SummaryResponse-t2d-authenticated-breakdown.yaml
+ */
+export const t2dBreakdownSummary: CohortSummaryResult = {
+  release: "example-release",
+  min_count: 10,
+  suppressed_study_count: null,
+  participant_count: 937,
+  count_mode: "OBFUSCATED",
+  count_status: "REPORTED",
+  studies: [
+    {
+      research_study: "palette:study_one",
+    },
+    {
+      research_study: "palette:study_two",
+    },
+  ],
+  summary: {
+    demographics: [
+      {
+        summarized_slot: "sex",
+        values: [
+          {
+            id: "palette:demography/sex/FEMALE",
+            sex: "FEMALE",
+            race: null,
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 482,
           },
           {
             id: "palette:demography/sex/MALE",
-            summarized_slot: "sex",
             sex: "MALE",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 580,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 490,
-              },
-            ],
+            race: null,
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "WITHHELD",
+            participant_count: null,
           },
           {
             id: "palette:demography/sex/UNKNOWN",
-            summarized_slot: "sex",
             sex: "UNKNOWN",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 10,
-              },
-            ],
+            race: null,
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "BELOW_MIN_COUNT",
+            participant_count: null,
           },
         ],
       },
       {
-        id: "palette:demography/race",
         summarized_slot: "race",
-        studies: [
-          {
-            research_study: "palette:study_one",
-            participant_count: 1185,
-          },
-          {
-            research_study: "palette:study_two",
-            participant_count: 1040,
-          },
-        ],
         values: [
           {
             id: "palette:demography/race/WHITE",
-            summarized_slot: "race",
+            sex: null,
             race: ["WHITE"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 590,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 620,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 513,
           },
           {
             id: "palette:demography/race/BLACK_OR_AFRICAN_AMERICAN",
-            summarized_slot: "race",
+            sex: null,
             race: ["BLACK_OR_AFRICAN_AMERICAN"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 350,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 220,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 233,
           },
           {
             id: "palette:demography/race/ASIAN",
-            summarized_slot: "race",
+            sex: null,
             race: ["ASIAN"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 125,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 44,
           },
           {
             id: "palette:demography/race/AMERICAN_INDIAN_OR_ALASKA_NATIVE",
-            summarized_slot: "race",
+            sex: null,
             race: ["AMERICAN_INDIAN_OR_ALASKA_NATIVE"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 120,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 50,
           },
           {
             id: "palette:demography/race/MIDDLE_EASTERN_OR_NORTH_AFRICAN",
-            summarized_slot: "race",
+            sex: null,
             race: ["MIDDLE_EASTERN_OR_NORTH_AFRICAN"],
-            studies: [
-              {
-                research_study: "palette:study_two",
-                participant_count: 100,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 45,
           },
           {
             id: "palette:demography/race/NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER",
-            summarized_slot: "race",
+            sex: null,
             race: ["NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER"],
-            studies: [
-              {
-                research_study: "palette:study_two",
-                participant_count: 100,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 44,
           },
         ],
       },
       {
-        id: "palette:demography/ethnicity",
         summarized_slot: "ethnicity",
-        studies: [
-          {
-            research_study: "palette:study_one",
-            participant_count: 1200,
-          },
-          {
-            research_study: "palette:study_two",
-            participant_count: 1050,
-          },
-        ],
         values: [
           {
             id: "palette:demography/ethnicity/HISPANIC_OR_LATINO",
-            summarized_slot: "ethnicity",
+            sex: null,
+            race: null,
             ethnicity: "HISPANIC_OR_LATINO",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 180,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 160,
-              },
-            ],
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 140,
           },
           {
             id: "palette:demography/ethnicity/NOT_HISPANIC_OR_LATINO",
-            summarized_slot: "ethnicity",
+            sex: null,
+            race: null,
             ethnicity: "NOT_HISPANIC_OR_LATINO",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 1020,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 890,
-              },
-            ],
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 797,
           },
         ],
       },
     ],
   },
-  terms: {},
 };
 
-/** Converted in full from schema/examples/SYNTHETIC.SummaryResponse-t2d.yaml. */
-export const t2dSummary: SummaryResponse = {
+/**
+ * Type 2 diabetes, female only, authenticated tier, totals profile.
+ * Source: SYNTHETIC.SummaryResponse-t2d-female-authenticated-totals.yaml
+ */
+export const t2dFemaleSummary: CohortSummaryResult = {
   release: "example-release",
-  focus: ["MONDO:0005148"],
-  filter: ["palette:measurement/FAST_GLUC_BLD"],
   min_count: 10,
-  terms: {
-    "MONDO:0005148": {
-      label: "type 2 diabetes mellitus",
-      vocabulary: "MONDO",
-    },
-    "MONDO:0005015": {
-      label: "diabetes mellitus",
-      vocabulary: "MONDO",
-    },
-    "MONDO:0005267": {
-      label: "heart disorder",
-      vocabulary: "MONDO",
-    },
-    "MONDO:0024643": {
-      label: "myocardial disorder",
-      vocabulary: "MONDO",
-    },
-    "MONDO:0005068": {
-      label: "myocardial infarction",
-      vocabulary: "MONDO",
-    },
-    "MONDO:0005252": {
-      label: "heart failure",
-      vocabulary: "MONDO",
-    },
-    "OMOP:4156660": {
-      label: "Fasting blood glucose measurement",
-      vocabulary: "SNOMED",
-    },
-  },
-
+  suppressed_study_count: 0,
+  participant_count: 482,
+  count_mode: "OBFUSCATED",
+  count_status: "REPORTED",
   studies: [
     {
       research_study: "palette:study_one",
-      participant_count: 480,
-      name: "Example Study One",
     },
     {
       research_study: "palette:study_two",
-      participant_count: 460,
-      name: "Example Study Two",
     },
   ],
   summary: {
     demographics: [
       {
-        id: "palette:demography/sex",
         summarized_slot: "sex",
-        studies: [
-          {
-            research_study: "palette:study_one",
-            participant_count: 480,
-          },
-          {
-            research_study: "palette:study_two",
-            participant_count: 460,
-          },
-        ],
         values: [
           {
             id: "palette:demography/sex/FEMALE",
-            summarized_slot: "sex",
             sex: "FEMALE",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 230,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 250,
-              },
-            ],
-          },
-          {
-            id: "palette:demography/sex/MALE",
-            summarized_slot: "sex",
-            sex: "MALE",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 245,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 205,
-              },
-            ],
+            race: null,
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 482,
           },
         ],
       },
       {
-        id: "palette:demography/race",
         summarized_slot: "race",
-        studies: [
-          {
-            research_study: "palette:study_one",
-            participant_count: 470,
-          },
-          {
-            research_study: "palette:study_two",
-            participant_count: 455,
-          },
-        ],
         values: [
           {
             id: "palette:demography/race/WHITE",
-            summarized_slot: "race",
+            sex: null,
             race: ["WHITE"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 235,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 275,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 262,
           },
           {
             id: "palette:demography/race/BLACK_OR_AFRICAN_AMERICAN",
-            summarized_slot: "race",
+            sex: null,
             race: ["BLACK_OR_AFRICAN_AMERICAN"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 141,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 90,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 120,
           },
           {
             id: "palette:demography/race/ASIAN",
-            summarized_slot: "race",
+            sex: null,
             race: ["ASIAN"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 47,
-              },
-            ],
-          },
-          {
-            id: "palette:demography/race/AMERICAN_INDIAN_OR_ALASKA_NATIVE",
-            summarized_slot: "race",
-            race: ["AMERICAN_INDIAN_OR_ALASKA_NATIVE"],
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 47,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 24,
           },
           {
             id: "palette:demography/race/MIDDLE_EASTERN_OR_NORTH_AFRICAN",
-            summarized_slot: "race",
+            sex: null,
             race: ["MIDDLE_EASTERN_OR_NORTH_AFRICAN"],
-            studies: [
-              {
-                research_study: "palette:study_two",
-                participant_count: 45,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 25,
           },
           {
             id: "palette:demography/race/NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER",
-            summarized_slot: "race",
+            sex: null,
             race: ["NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER"],
-            studies: [
-              {
-                research_study: "palette:study_two",
-                participant_count: 45,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: "palette:demography/ethnicity",
-        summarized_slot: "ethnicity",
-        studies: [
-          {
-            research_study: "palette:study_one",
-            participant_count: 480,
-          },
-          {
-            research_study: "palette:study_two",
-            participant_count: 460,
-          },
-        ],
-        values: [
-          {
-            id: "palette:demography/ethnicity/HISPANIC_OR_LATINO",
-            summarized_slot: "ethnicity",
-            ethnicity: "HISPANIC_OR_LATINO",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 70,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 70,
-              },
-            ],
-          },
-          {
-            id: "palette:demography/ethnicity/NOT_HISPANIC_OR_LATINO",
-            summarized_slot: "ethnicity",
-            ethnicity: "NOT_HISPANIC_OR_LATINO",
-            studies: [
-              {
-                research_study: "palette:study_one",
-                participant_count: 410,
-              },
-              {
-                research_study: "palette:study_two",
-                participant_count: 390,
-              },
-            ],
+            ethnicity: null,
+            count_mode: "OBFUSCATED",
+            count_status: "REPORTED",
+            participant_count: 25,
           },
         ],
       },
     ],
-  },
-};
-
-/** t2dSummary with only the sex slot: race and ethnicity not reported. */
-export const t2dSexOnlySummary: SummaryResponse = {
-  ...t2dSummary,
-  summary: {
-    demographics: t2dSummary.summary.demographics?.filter(
-      (d) => d.summarized_slot === "sex",
-    ),
   },
 };

@@ -1,46 +1,34 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import Refinement from "./Refinement";
 import { CriteriaProvider } from "../contexts/CriteriaContext";
 import type { SearchItem } from "../api/graphql/queries/resolveTerms";
-import type { SummaryResponse } from "../api/graphql/queries/cohortSummary";
-import type { Criteria } from "../hooks/useCohortSummary";
-import { t2dSummary } from "../mocks/SYNTHETIC.cohortSummary";
-import { OPEN_ENDPOINT as ENDPOINT } from "../test/createWrapper";
+import { COHORT_SUMMARY_QUERY } from "../api/graphql/queries/cohortSummary";
+import type { Criteria } from "../utils/criteria";
+import {
+  AVAILABLE_COUNT,
+  failCohortApi,
+  mockCohortApi,
+  summaryRequests,
+} from "../test/mockCohortApi";
+import { AUTH_ENDPOINT } from "../test/createWrapper";
 
 // ----------------------------------------------------------------------
 
-const AVAILABLE = "2,000";
+/** Formats a number the way the page does, whatever the test locale. */
+const n = (value: number) => value.toLocaleString();
 
-const studiesOf = (...counts: number[]): SummaryResponse => ({
-  release: "example-release",
-  min_count: 10,
-  filter: [],
-  focus: [],
-  terms: {},
-  studies: counts.map((participant_count, i) => ({
-    research_study: `study_${i}`,
-    name: null,
-    participant_count,
-  })),
-  summary: { demographics: [] },
-});
-
-/** No filter is everyone available; a single condition is t2dSummary (940). */
-const summaryFor = (filter: Record<string, unknown> | null) =>
-  filter === null
-    ? studiesOf(1200, 800)
-    : "and" in filter
-      ? studiesOf(250, 200)
-      : t2dSummary;
-
-const term = (id: string, label: string): SearchItem => ({
+const term = (
+  id: string,
+  label: string,
+  category = "biolink:Disease",
+): SearchItem => ({
   __typename: "Term",
   id,
   label,
-  category: "biolink:PhenotypicFeature",
+  category,
   description: null,
   synonyms: null,
   bdc: { studyCount: 0, studies: [], variableNames: [] },
@@ -50,6 +38,24 @@ const hypertension = term("HP:0000822", "Hypertension");
 const diabetes = term("MONDO:0005148", "Diabetes");
 const smoking = term("HP:0034430", "Smoking");
 
+// Measurements with one known unit each (see constants/measurementUnits).
+const bmi: SearchItem = {
+  __typename: "BdcConcept",
+  conceptType: "OBA:2045455",
+  displayLabel: "Body mass index",
+  bdchmType: "observation",
+  studyCount: 4,
+  studies: [],
+};
+const glucose = term("OMOP:4156660", "Glucose", "biolink:ClinicalMeasurement");
+
+// A measurement with two units, so the user has to pick one.
+const ratio = term(
+  "OMOP:4154347",
+  "Albumin to creatinine ratio",
+  "biolink:ClinicalMeasurement",
+);
+
 const criteriaOf = (overrides: Partial<Criteria> = {}): Criteria => ({
   include: [],
   exclude: [],
@@ -58,21 +64,12 @@ const criteriaOf = (overrides: Partial<Criteria> = {}): Criteria => ({
 });
 
 beforeEach(() => {
-  jest.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
-    const { variables } = JSON.parse(init?.body as string);
-    const data = { summary: summaryFor(variables.filter) };
-    return new Response(JSON.stringify({ data }), { status: 200 });
-  });
+  mockCohortApi();
 });
 
 afterEach(() => {
   jest.restoreAllMocks();
 });
-
-const sentBodies = () =>
-  jest
-    .mocked(globalThis.fetch)
-    .mock.calls.map(([, init]) => JSON.parse(init?.body as string));
 
 const CurrentPath = () => (
   <p data-testid="current-path">{useLocation().pathname}</p>
@@ -101,7 +98,26 @@ const section = (name: "Include" | "Exclude") =>
   screen.getByRole("region", { name });
 
 const valueIn = (region: HTMLElement) =>
-  within(region).getAllByRole("spinbutton", { name: "Value" });
+  within(region).queryAllByRole("spinbutton", { name: "Value" });
+
+/** In the refinement table each Remove button names its criterion. */
+const removeButton = (label: string) =>
+  screen.getByRole("button", { name: `Remove ${label}` });
+
+/** The filter in the latest summary request. */
+const lastFilter = () => summaryRequests().at(-1)?.variables.filter;
+
+/** Opens a MUI select and picks an option from its listbox. */
+const pick = async (
+  user: ReturnType<typeof userEvent.setup>,
+  select: HTMLElement,
+  option: string,
+) => {
+  await user.click(select);
+  await user.click(
+    within(screen.getByRole("listbox")).getByRole("option", { name: option }),
+  );
+};
 
 // ----------------------------------------------------------------------
 
@@ -120,7 +136,7 @@ describe("Refinement", () => {
       const user = userEvent.setup();
       renderRefinement(criteriaOf({ include: [hypertension] }));
 
-      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await user.click(removeButton("Hypertension"));
 
       expect(screen.getByTestId("current-path")).toHaveTextContent("/build");
     });
@@ -153,9 +169,7 @@ describe("Refinement", () => {
         criteriaOf({ include: [hypertension], exclude: [smoking] }),
       );
 
-      await user.click(
-        within(section("Exclude")).getByRole("button", { name: "Remove" }),
-      );
+      await user.click(removeButton("Smoking"));
 
       expect(
         within(section("Exclude")).getByText("No exclusion criteria added"),
@@ -178,57 +192,137 @@ describe("Refinement", () => {
   });
 
   describe("refinement", () => {
-    it("shows a value input for every criterion", () => {
+    it("shows a value input only for measurements", () => {
       renderRefinement(
-        criteriaOf({ include: [hypertension, diabetes], exclude: [smoking] }),
+        criteriaOf({ include: [bmi, hypertension], exclude: [glucose] }),
       );
 
-      expect(valueIn(section("Include"))).toHaveLength(2);
+      expect(valueIn(section("Include"))).toHaveLength(1);
       expect(valueIn(section("Exclude"))).toHaveLength(1);
+      expect(
+        within(section("Include")).getByText("Present"),
+      ).toBeInTheDocument();
     });
 
     it("keeps a typed value", async () => {
       const user = userEvent.setup();
-      renderRefinement(criteriaOf({ include: [hypertension] }));
+      renderRefinement(criteriaOf({ include: [bmi] }));
 
-      await user.type(valueIn(section("Include"))[0], "140");
+      await user.type(valueIn(section("Include"))[0], "30");
 
-      expect(valueIn(section("Include"))[0]).toHaveValue(140);
+      expect(valueIn(section("Include"))[0]).toHaveValue(30);
     });
 
-    it("keeps each criterion's value separate", async () => {
+    it("keeps each measurement's value separate", async () => {
       const user = userEvent.setup();
       renderRefinement(
-        criteriaOf({ include: [hypertension, diabetes], exclude: [smoking] }),
+        criteriaOf({ include: [bmi, glucose], exclude: [smoking] }),
       );
 
       await user.type(valueIn(section("Include"))[1], "7");
 
-      const [hypertensionInput, diabetesInput] = valueIn(section("Include"));
-      expect(hypertensionInput).toHaveValue(null);
-      expect(diabetesInput).toHaveValue(7);
-      expect(valueIn(section("Exclude"))[0]).toHaveValue(null);
+      const [bmiInput, glucoseInput] = valueIn(section("Include"));
+      expect(bmiInput).toHaveValue(null);
+      expect(glucoseInput).toHaveValue(7);
     });
 
-    it("keeps a value on the right criterion after another is removed", async () => {
+    it("keeps a value on the right measurement after another is removed", async () => {
       const user = userEvent.setup();
-      renderRefinement(criteriaOf({ include: [hypertension, diabetes] }));
+      renderRefinement(criteriaOf({ include: [bmi, glucose] }));
 
       await user.type(valueIn(section("Include"))[1], "7");
-      await user.click(
-        within(section("Include")).getAllByRole("button", {
-          name: "Remove",
-        })[0],
-      );
+      await user.click(removeButton("Body mass index"));
 
       expect(
-        within(section("Include")).getByText("Diabetes"),
+        within(section("Include")).getByText("Glucose"),
       ).toBeInTheDocument();
       expect(valueIn(section("Include"))).toHaveLength(1);
       expect(valueIn(section("Include"))[0]).toHaveValue(7);
     });
 
-    it.todo("sends each criterion's refinement in the summary filter");
+    it("sends a complete refinement in the summary filter", async () => {
+      const user = userEvent.setup();
+      renderRefinement(criteriaOf({ include: [bmi] }));
+
+      await pick(
+        user,
+        within(section("Include")).getByRole("combobox", {
+          name: "Comparison",
+        }),
+        "≥",
+      );
+      await user.type(valueIn(section("Include"))[0], "30");
+
+      // Refinements are debounced before they reach the query.
+      await waitFor(
+        () =>
+          expect(lastFilter()).toEqual({
+            measurement: {
+              concept: "OBA:2045455",
+              operator: "GTE",
+              value: 30,
+              unit: "kg/m2",
+            },
+          }),
+        { timeout: 2000 },
+      );
+    });
+
+    it("waits for a unit when a measurement has several", async () => {
+      const user = userEvent.setup();
+      renderRefinement(criteriaOf({ include: [ratio] }));
+      const include = section("Include");
+
+      await pick(
+        user,
+        within(include).getByRole("combobox", { name: "Comparison" }),
+        "<",
+      );
+      await user.type(valueIn(include)[0], "30");
+
+      // Without a unit the criterion is still sent as "has any record".
+      await waitFor(
+        () =>
+          expect(lastFilter()).toEqual({
+            event: {
+              sourceClass: "MeasurementObservation",
+              concept: "OMOP:4154347",
+            },
+          }),
+        { timeout: 2000 },
+      );
+
+      await pick(
+        user,
+        within(include).getByRole("combobox", { name: "Unit" }),
+        "mg/g",
+      );
+
+      await waitFor(
+        () =>
+          expect(lastFilter()).toEqual({
+            measurement: {
+              concept: "OMOP:4154347",
+              operator: "LT",
+              value: 30,
+              unit: "mg/g",
+            },
+          }),
+        { timeout: 2000 },
+      );
+    });
+
+    it("sends a measurement without a value as 'has any record'", async () => {
+      renderRefinement(criteriaOf({ include: [bmi] }));
+
+      await waitFor(() => expect(summaryRequests()).toHaveLength(1));
+      expect(lastFilter()).toEqual({
+        event: {
+          sourceClass: "MeasurementObservation",
+          concept: "OBA:2045455",
+        },
+      });
+    });
   });
 
   describe("additional filters", () => {
@@ -250,6 +344,21 @@ describe("Refinement", () => {
       ).toBeInTheDocument();
     });
 
+    it("sends applied filters in the summary query", async () => {
+      const user = userEvent.setup();
+      renderRefinement(criteriaOf({ include: [hypertension] }));
+
+      await user.click(chip("+ Sex"));
+      await user.click(screen.getByRole("checkbox", { name: "Female" }));
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+
+      await waitFor(() =>
+        expect(lastFilter()).toEqual({
+          and: [{ condition: { concept: "HP:0000822" } }, { sex: ["FEMALE"] }],
+        }),
+      );
+    });
+
     it("keeps applied filters when a criterion is removed", async () => {
       const user = userEvent.setup();
       renderRefinement(criteriaOf({ include: [hypertension, diabetes] }));
@@ -259,57 +368,47 @@ describe("Refinement", () => {
       await user.click(screen.getByRole("button", { name: "Apply" }));
       await screen.findByRole("button", { name: "Sex Female" });
 
-      await user.click(
-        within(section("Include")).getAllByRole("button", {
-          name: "Remove",
-        })[0],
-      );
+      await user.click(removeButton("Hypertension"));
 
       expect(
         screen.getByRole("button", { name: "Sex Female" }),
       ).toBeInTheDocument();
     });
-
-    // useCohortSummary(criteria) does not receive the filters yet.
-    it.todo("sends additional filters in the summary query");
   });
 
   describe("cohort overview", () => {
     it("shows the summary for the current criteria", async () => {
       renderRefinement(criteriaOf({ include: [hypertension] }));
 
-      // Sum of study counts in t2dSummary: 480 + 460
-      expect(await screen.findByText("940")).toBeInTheDocument();
+      expect(await screen.findByText(n(940))).toBeInTheDocument();
       expect(
-        await screen.findByText(`of ${AVAILABLE} available`),
+        await screen.findByText(`of ${n(AVAILABLE_COUNT)} available`),
       ).toBeInTheDocument();
-      expect(sentBodies().at(-1).variables).toEqual({
-        filter: { condition: { concept: "HP:0000822", selection: "INCLUDE" } },
+      expect(summaryRequests().at(-1)).toEqual({
+        url: AUTH_ENDPOINT,
+        query: COHORT_SUMMARY_QUERY,
+        variables: {
+          filter: {
+            condition: { concept: "HP:0000822" },
+          },
+          focus: ["HP:0000822"],
+        },
       });
-      expect(
-        new Set(jest.mocked(globalThis.fetch).mock.calls.map(([u]) => u)),
-      ).toEqual(new Set([ENDPOINT]));
     });
 
     it("updates the summary when a criterion is removed", async () => {
       const user = userEvent.setup();
       renderRefinement(criteriaOf({ include: [hypertension, diabetes] }));
 
-      expect(await screen.findByText("450")).toBeInTheDocument();
+      expect(await screen.findByText(n(450))).toBeInTheDocument();
 
-      await user.click(
-        within(section("Include")).getAllByRole("button", {
-          name: "Remove",
-        })[0],
-      );
+      await user.click(removeButton("Hypertension"));
 
-      expect(await screen.findByText("940")).toBeInTheDocument();
+      expect(await screen.findByText(n(940))).toBeInTheDocument();
     });
 
     it("shows an error instead of the counts when the request fails", async () => {
-      jest
-        .mocked(globalThis.fetch)
-        .mockImplementation(async () => new Response("", { status: 500 }));
+      failCohortApi();
       renderRefinement(criteriaOf({ include: [hypertension] }));
 
       expect(

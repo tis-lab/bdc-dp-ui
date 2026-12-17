@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import AdditionalFilters, { type FilterValues } from "./AdditionalFilters";
+import { labelsOf, RACE_OPTIONS } from "../../constants/demographicOptions";
+import AdditionalFilters from "./AdditionalFilters";
+import { FilterValues } from "../../utils/filters";
 
 // ----------------------------------------------------------------------
 
@@ -89,7 +91,7 @@ describe("AdditionalFilters", () => {
       );
       expect(screen.getByRole("spinbutton", { name: "Max" })).toHaveAttribute(
         "placeholder",
-        "120",
+        "90",
       );
       expect(screen.queryByRole("checkbox")).toBeNull();
     });
@@ -119,15 +121,18 @@ describe("AdditionalFilters", () => {
       },
     );
 
-    it("lists all six race options", async () => {
+    it("lists every race option", async () => {
       const { user } = setup();
 
       await user.click(chip("+ Race"));
 
-      expect(screen.getAllByRole("checkbox")).toHaveLength(6);
-      expect(
-        screen.queryByRole("checkbox", { name: "Multiple races" }),
-      ).not.toBeInTheDocument();
+      const races = labelsOf(RACE_OPTIONS);
+      expect(screen.getAllByRole("checkbox")).toHaveLength(races.length);
+      for (const race of races) {
+        expect(
+          screen.getByRole("checkbox", { name: race }),
+        ).toBeInTheDocument();
+      }
     });
 
     it("shows only one panel at a time when switching filters", async () => {

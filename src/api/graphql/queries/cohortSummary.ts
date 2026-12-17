@@ -1,172 +1,155 @@
+import {
+  ConditionSummary,
+  DemographySummary,
+  MeasurementObservationSummary,
+  ProcedureSummary,
+  SearchFilterInput,
+  StudySummary,
+  SummaryResponse,
+} from "../schema";
+
+const TOTALS = `
+  release participant_count count_mode count_status min_count suppressed_study_count
+  studies { research_study }
+`;
+
+const DEMOGRAPHICS = `
+  demographics {
+    summarized_slot
+    values { id sex race ethnicity count_mode count_status participant_count }
+  }
+`;
+
+const FACETS = `
+  conditions {
+    id condition_concept
+    values { id condition_status relationship_to_participant count_mode count_status participant_count }
+  }
+  procedures {
+    id procedure_concept
+    values { id procedure_status count_mode count_status participant_count }
+  }
+  measurements {
+    id observation_type count_mode count_status participant_count
+    values { id count_mode count_status participant_count bin_low bin_high bin_unit range_low range_high }
+  }
+`;
+
+/** Refinement: totals and demographics only. */
 export const COHORT_SUMMARY_QUERY = `
-  query GetSummary($filter: SummaryFilterInput, $focus: [ID!]) {
-    summary(filter: $filter, focus: $focus) {
-      release
-      min_count
-      filter
-      focus
-      terms
-      studies { research_study name participant_count }
-      summary {
-        demographics {
-          id summarized_slot
-          studies { research_study participant_count }
-          values { id summarized_slot sex race ethnicity studies { research_study participant_count } }
-        }
-      }
+  query CohortSummary($filter: SearchFilterInput, $focus: [ID!]) {
+    search(filter: $filter, focus: $focus) { ${TOTALS} summary { ${DEMOGRAPHICS} } }
+  }
+`;
+
+/** Visualization: adds the condition, procedure and measurement facets. */
+export const COHORT_VISUALIZATION_QUERY = `
+  query CohortFacets($filter: SearchFilterInput, $focus: [ID!]) {
+    search(filter: $filter, focus: $focus) { ${TOTALS} summary { ${DEMOGRAPHICS} ${FACETS} } }
+  }
+`;
+
+// for retrieving landing counts
+export const AVAILABLE_PARTICIPANTS_QUERY = `
+  query AvailableParticipants($filter: SearchFilterInput) {
+    search(filter: $filter) {
+      count_mode
+      count_status
+      participant_count
     }
   }
 `;
 
-export type Curie = string;
-
-// ---------- Enums (observed values only) ----------
-
-export type Sex = "FEMALE" | "MALE" | "UNKNOWN";
-
-export type Race =
-  | "WHITE"
-  | "BLACK_OR_AFRICAN_AMERICAN"
-  | "ASIAN"
-  | "AMERICAN_INDIAN_OR_ALASKA_NATIVE"
-  | "MIDDLE_EASTERN_OR_NORTH_AFRICAN"
-  | "NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER";
-
-export type Ethnicity = "HISPANIC_OR_LATINO" | "NOT_HISPANIC_OR_LATINO";
-
-// ---------- Shared building blocks ----------
-
-/** Count for one study. A study may be absent from a value's list; absent is not zero. */
-export interface StudyCount {
-  research_study: Curie;
-  participant_count: number;
-}
-
-/** One summarized class (a slot, condition or measurement) and its values. */
-export interface ClassSummary<V> {
-  id: Curie;
-  studies: StudyCount[];
-  values: V[];
-}
-
-export interface StudyTotal extends StudyCount {
-  name: string | null;
-}
-
-// ---------- Vocabulary ----------
-
-export interface Term {
-  label: string;
-  vocabulary?: string;
-}
-
-// ---------- Summary: demographics ----------
-
-interface DemographicValueBase {
-  id: Curie;
-  studies: StudyCount[];
-}
-
-export interface SexValue extends DemographicValueBase {
-  summarized_slot: "sex";
-  sex: Sex;
-}
-
-export interface RaceValue extends DemographicValueBase {
-  summarized_slot: "race";
-  race: Race[];
-}
-
-export interface EthnicityValue extends DemographicValueBase {
-  summarized_slot: "ethnicity";
-  ethnicity: Ethnicity;
-}
-
-export interface SexSummary extends ClassSummary<SexValue> {
-  summarized_slot: "sex";
-}
-
-export interface RaceSummary extends ClassSummary<RaceValue> {
-  summarized_slot: "race";
-}
-
-export interface EthnicitySummary extends ClassSummary<EthnicityValue> {
-  summarized_slot: "ethnicity";
-}
-
-export type DemographicSummary = SexSummary | RaceSummary | EthnicitySummary;
-
-// ---------- Summary: clinical classes ----------
-
-export interface ConditionValue {
-  id: Curie;
-  condition_concept: Curie;
-  condition_status: string | null;
-  studies: StudyCount[];
-}
-
-export interface ConditionSummary extends ClassSummary<ConditionValue> {
-  condition_concept: Curie;
-}
-
-export interface ProcedureValue {
-  id: Curie;
-  procedure_concept: Curie;
-  procedure_status: string | null;
-  studies: StudyCount[];
-}
-
-export interface ProcedureSummary extends ClassSummary<ProcedureValue> {
-  procedure_concept: Curie;
-}
-
-/** Participants whose value falls in [bin_low, bin_high); either end may be open. */
-export interface MeasurementBin {
-  id: Curie;
-  observation_type?: string;
-  bin_low?: number | null;
-  bin_high?: number | null;
-  bin_unit?: string | null;
-  studies: StudyCount[];
-}
-
-/** observation_type is a code (e.g. FAST_GLUC_BLD), not necessarily a term. */
-export interface MeasurementSummary extends ClassSummary<MeasurementBin> {
-  observation_type: string;
-}
-
-export interface Summary {
-  demographics?: DemographicSummary[];
-  conditions?: ConditionSummary[];
-  procedures?: ProcedureSummary[];
-  measurements?: MeasurementSummary[];
-}
-
-export interface SummaryResponse {
-  release: string;
-  min_count: number;
-  filter: string[];
-  focus: Curie[];
-  terms: Record<Curie, Term>;
-  studies: StudyTotal[];
-  summary: Summary;
-}
-
-type ConditionSelection = "INCLUDE" | "EXCLUDE";
-
-/** One field per node; nesting defines grouping. Groups must be non-empty. */
-export type SummaryFilter =
-  | { condition: { concept: string; selection: ConditionSelection } }
-  | { and: SummaryFilter[] }
-  | { or: SummaryFilter[] };
+// ---------- Input ----------
 
 export interface CohortSummaryVariables {
-  /** null returns the unfiltered (page load) summary. */
-  filter: SummaryFilter | null;
-  focus?: Curie[];
+  filter?: SearchFilterInput | null;
+  focus?: string[] | null;
+}
+
+// ---------- Output ----------
+
+type Counts = "id" | "count_mode" | "count_status" | "participant_count";
+
+export type DemographyValue = Pick<
+  DemographySummary,
+  Counts | "sex" | "race" | "ethnicity"
+>;
+
+export type DemographyGroup = Pick<DemographySummary, "summarized_slot"> & {
+  values: DemographyValue[] | null;
+};
+
+export type ConditionValue = Pick<
+  ConditionSummary,
+  Counts | "condition_status" | "relationship_to_participant"
+>;
+export type ConditionGroup = Pick<
+  ConditionSummary,
+  "id" | "condition_concept"
+> & {
+  values: ConditionValue[] | null;
+};
+
+export type ProcedureValue = Pick<
+  ProcedureSummary,
+  Counts | "procedure_status"
+>;
+export type ProcedureGroup = Pick<
+  ProcedureSummary,
+  "id" | "procedure_concept"
+> & {
+  values: ProcedureValue[] | null;
+};
+
+export type MeasurementValue = Pick<
+  MeasurementObservationSummary,
+  Counts | "bin_low" | "bin_high" | "bin_unit" | "range_low" | "range_high"
+>;
+/** Keeps its own counts: the denominator for quartiles. */
+export type MeasurementGroup = Pick<
+  MeasurementObservationSummary,
+  Counts | "observation_type"
+> & {
+  values: MeasurementValue[] | null;
+};
+
+export interface CohortSummaryResult extends Pick<
+  SummaryResponse,
+  | "release"
+  | "min_count"
+  | "suppressed_study_count"
+  | "participant_count"
+  | "count_mode"
+  | "count_status"
+> {
+  /** Only counted (`.length`); GraphQL requires a subfield, so one is selected. */
+  studies: Pick<StudySummary, "research_study">[];
+  summary: {
+    demographics: DemographyGroup[] | null;
+  };
 }
 
 export interface CohortSummaryData {
   /** null when no summary matches the selection; not an error. */
-  summary: SummaryResponse | null;
+  search: CohortSummaryResult | null;
+}
+
+export interface AvailableParticipantsData {
+  search: Pick<
+    SummaryResponse,
+    "count_mode" | "count_status" | "participant_count"
+  > | null;
+}
+
+export interface CohortFacetsResult extends CohortSummaryResult {
+  summary: CohortSummaryResult["summary"] & {
+    conditions: ConditionGroup[] | null;
+    procedures: ProcedureGroup[] | null;
+    measurements: MeasurementGroup[] | null;
+  };
+}
+
+export interface CohortFacetsData {
+  search: CohortFacetsResult | null;
 }

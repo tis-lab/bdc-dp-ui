@@ -7,6 +7,7 @@ type ParsedCurie = {
   label: string;
 };
 
+// splits a CURIE into parts
 export default function parseCurie(input: string): ParsedCurie {
   const raw = input.trim();
   const idx = raw.indexOf(":");

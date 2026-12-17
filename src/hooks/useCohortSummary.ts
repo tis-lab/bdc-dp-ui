@@ -1,74 +1,45 @@
 import { useQuery } from "@tanstack/react-query";
 import { graphqlRequest } from "../api/graphql/graphqlRequest";
-import type { SearchItem } from "../api/graphql/queries/resolveTerms";
 import {
   COHORT_SUMMARY_QUERY,
   type CohortSummaryData,
   type CohortSummaryVariables,
-  type SummaryFilter,
 } from "../api/graphql/queries/cohortSummary";
 import { getQueryEndpoint } from "../api/queryEndpoint";
 import { useFetch } from "../contexts/FetchContext";
+import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
+import { filtersToSearch } from "../utils/filtersToSearch";
+import { FilterValues } from "../utils/filters";
+import { Criteria } from "../utils/criteria";
+import {
+  conceptOf,
+  group,
+  hasPendingRefinement,
+  searchFilter,
+} from "../utils/criteriaToSearch";
 
-export type CriteriaKind = "include" | "exclude";
-
-/** How included concepts combine: "all" is AND, "any" is OR. */
-export type CriteriaMatch = "all" | "any";
-
-export interface Criteria {
-  include: SearchItem[];
-  exclude: SearchItem[];
-  match: CriteriaMatch;
-}
-
-export const conceptOf = (item: SearchItem) =>
-  item.__typename === "Term" ? item.id : item.conceptType;
-
-/** Groups two or more nodes; returns one node as-is, null for none. */
-const group = (
-  op: "and" | "or",
-  nodes: SummaryFilter[],
-): SummaryFilter | null => {
-  if (nodes.length === 0) return null;
-  if (nodes.length === 1) return nodes[0];
-  return op === "and" ? { and: nodes } : { or: nodes };
-};
-
-/** Includes combined by `match`, excludes ANDed; null when empty. */
-export const summaryFilter = (
-  include: string[],
-  exclude: string[],
-  match: CriteriaMatch,
-): SummaryFilter | null => {
-  const included = group(
-    match === "any" ? "or" : "and",
-    include.map(
-      (concept): SummaryFilter => ({
-        condition: { concept, selection: "INCLUDE" },
-      }),
-    ),
-  );
-  return group("and", [
-    ...(included ? [included] : []),
-    ...exclude.map(
-      (concept): SummaryFilter => ({
-        condition: { concept, selection: "EXCLUDE" },
-      }),
-    ),
-  ]);
-};
-
-/** Disabled until at least one concept is included or excluded. */
-export const useCohortSummary = (criteria: Criteria) => {
-  const endpoint = getQueryEndpoint("open");
+export const useCohortSummary = (
+  criteria: Criteria,
+  filters: FilterValues = {},
+  refinements: Record<string, ValueRefinementValue> = {},
+) => {
+  const endpoint = getQueryEndpoint("auth");
   const fetch = useFetch();
 
-  const include = criteria.include.map(conceptOf).sort();
-  const exclude = criteria.exclude.map(conceptOf).sort();
-  const filter = summaryFilter(include, exclude, criteria.match);
+  const concepts = searchFilter(criteria, refinements);
+  const demographics = filtersToSearch(filters);
+  const filter =
+    concepts === null ? null : group("and", [concepts, ...demographics]);
 
-  return useQuery({
-    queryKey: ["cohortSummary", filter],
+  // Selected-concept snapshot: summarize only what the user included (max 20).
+  const focus = [...new Set(criteria.include.map(conceptOf))]
+    .sort()
+    .slice(0, 20);
+
+  const onHold = hasPendingRefinement(criteria, refinements);
+
+  const result = useQuery({
+    queryKey: ["cohortSummary", endpoint, onHold ? "on-hold" : filter, focus],
     queryFn: async ({ signal }) => {
       const data = await graphqlRequest<
         CohortSummaryData,
@@ -77,11 +48,14 @@ export const useCohortSummary = (criteria: Criteria) => {
         fetch,
         endpoint,
         query: COHORT_SUMMARY_QUERY,
-        variables: { filter },
+        variables: { filter, focus },
         signal,
       });
-      return data?.summary ?? null;
+      return data?.search ?? null;
     },
-    enabled: filter !== null,
+    enabled: filter !== null && !onHold,
+    placeholderData: (previous) => (onHold ? previous : undefined),
   });
+
+  return { ...result, onHold };
 };

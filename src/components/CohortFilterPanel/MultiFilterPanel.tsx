@@ -6,19 +6,13 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { MultiDef } from "../AdditionalFilters/AdditionalFilters";
 import {
   FilterActions,
   FilterPanel,
   MultiFormGroup,
 } from "./CohortFilterPanel.styles";
-import { CriteriaKind } from "../../hooks/useCohortSummary";
 import { useState } from "react";
-
-export type MultiValue = {
-  mode: CriteriaKind;
-  values: string[];
-};
+import { MultiDef, MultiValue } from "../../utils/filters";
 
 interface Props {
   def: MultiDef;

@@ -6,9 +6,9 @@ This guide describes how to move this repository to another environment.
 
 Every part of the repository falls into one of three groups:
 
-1. **Migrate entirely:** the contents of `src/`, **except `src/theme/`**.
+1. **Migrate entirely:** the contents of `src/`, **except `src/theme/`** and **`src/test-setup.ts`**.
 2. **Never migrate:** the folders listed in the table below.
-3. **Review individually:** every file at the repository root. Each one is either migrated entirely, partially merged into the target's existing version, or not migrated. (See step 3.)
+3. **Review individually:** every file at the repository root. Each one is either migrated entirely, partially merged into the target's existing version, or not migrated. (See step 5.)
 
 | Never migrate       | Why it is excluded                                                                                                                                                   |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

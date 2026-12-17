@@ -7,11 +7,9 @@ import Notification from "../Notification/Notification";
 import ConceptSearchbar from "../ConceptSearchbar";
 import { useConceptSearch } from "../../hooks/useConceptSearch";
 import { ResultList, Results } from "./ConceptSearch.styles";
-import {
-  getSearchItemKey,
-  type SearchItem,
-} from "../../api/graphql/queries/resolveTerms";
-import type { Criteria, CriteriaKind } from "../../hooks/useCohortSummary";
+import { type SearchItem } from "../../api/graphql/queries/resolveTerms";
+import { getSearchItemKey } from "../../utils/searchItem";
+import { Criteria, CriteriaKind } from "../../utils/criteria";
 
 // ----------------------------------------------------------------------
 

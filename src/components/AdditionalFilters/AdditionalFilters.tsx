@@ -3,29 +3,22 @@ import CohortFilterChip from "../CohortFilterChip";
 import { MouseEvent, useState } from "react";
 import { filterPopoverPaperSx } from "./AdditionalFilters.styles";
 import { MultiFilterPanel, RangeFilterPanel } from "../CohortFilterPanel";
-import { RangeValue } from "../CohortFilterPanel/RangeFilterPanel";
-import { MultiValue } from "../CohortFilterPanel/MultiFilterPanel";
 import { formatChipValue } from "../../utils/formatChipValue";
-
-export type FilterKey = "age" | "sex" | "race" | "ethnicity";
-
-export type RangeDef = {
-  key: FilterKey;
-  kind: "range";
-  label: string;
-  unit: string;
-  lo: number;
-  hi: number;
-};
-
-export type MultiDef = {
-  key: FilterKey;
-  kind: "multi";
-  label: string;
-  options: string[];
-};
-
-export type FilterDef = RangeDef | MultiDef;
+import {
+  ETHNICITY_OPTIONS,
+  labelsOf,
+  RACE_OPTIONS,
+  SEX_OPTIONS,
+} from "../../constants/demographicOptions";
+import {
+  type FilterDef,
+  type FilterKey,
+  type FilterValue,
+  type FilterValues,
+  isMultiValue,
+  isRangeValue,
+} from "../../utils/filters";
+import { ageRangeError } from "../../utils/filtersToSearch";
 
 // static filter definitions, pending middleware to feed in options
 const FILTER_DEFINITIONS: FilterDef[] = [
@@ -35,41 +28,25 @@ const FILTER_DEFINITIONS: FilterDef[] = [
     label: "Age",
     unit: "years",
     lo: 0,
-    hi: 120,
+    hi: 90,
+    minSpan: 10,
+    integer: true,
+    check: ageRangeError,
   },
-  {
-    key: "sex",
-    kind: "multi",
-    label: "Sex",
-    options: ["Female", "Male", "Unknown"],
-  },
+  { key: "sex", kind: "multi", label: "Sex", options: labelsOf(SEX_OPTIONS) },
   {
     key: "race",
     kind: "multi",
     label: "Race",
-    options: [
-      "American Indian or Alaska Native",
-      "Asian",
-      "Black or African American",
-      "Middle Eastern or North African",
-      "Native Hawaiian or Other Pacific Islander",
-      "White",
-    ],
+    options: labelsOf(RACE_OPTIONS),
   },
   {
     key: "ethnicity",
     kind: "multi",
     label: "Ethnicity",
-    options: ["Hispanic or Latino", "Not Hispanic or Latino"],
+    options: labelsOf(ETHNICITY_OPTIONS),
   },
 ];
-
-export type FilterValue = RangeValue | MultiValue;
-
-export type FilterValues = Partial<Record<FilterKey, FilterValue>>;
-
-export const isRangeValue = (v: FilterValue): v is RangeValue => "op" in v;
-export const isMultiValue = (v: FilterValue): v is MultiValue => "mode" in v;
 
 type Props = {
   value: FilterValues;

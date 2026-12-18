@@ -120,9 +120,10 @@ const unitOf = (measurement: MeasurementFacet): string | null => {
 };
 
 /**
- * Per measurement with a reported count, its bins in ascending order. Bin
- * counts overlap (they sum past the measurement's participant_count), so each
- * bin is a share of that count and shares can sum past 100%.
+ * Per measurement with a reported count, sorted by name then unit, its bins
+ * in ascending order. Bin counts overlap (they sum past the measurement's
+ * participant_count), so each bin is a share of that count and shares can
+ * sum past 100%.
  */
 export const measurementCharts = (
   result: CohortVisualizationResult,
@@ -145,4 +146,9 @@ export const measurementCharts = (
           status: bin.count_status,
           approximate: isApproximate(bin.count_mode),
         })),
-    }));
+    }))
+    .sort(
+      (first, second) =>
+        first.label.localeCompare(second.label) ||
+        (first.unit ?? "").localeCompare(second.unit ?? ""),
+    );

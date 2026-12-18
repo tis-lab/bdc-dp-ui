@@ -192,7 +192,7 @@ describe("measurementCharts", () => {
     ).toEqual([]);
   });
 
-  it("keeps the returned order, labelling from terms or the code", () => {
+  it("labels from terms or the code", () => {
     const charts = measurementCharts(
       visualizationOf({
         terms: { BP_SYSTOLIC: { label: "Systolic blood pressure" } },
@@ -210,6 +210,26 @@ describe("measurementCharts", () => {
     expect(charts.map((chart) => [chart.label, chart.unit])).toEqual([
       ["New Lab", "mg/L"],
       ["Systolic blood pressure", "mmHg"],
+    ]);
+  });
+
+  it("sorts by name, then unit, so related measurements sit together", () => {
+    const charts = measurementCharts(
+      withMeasurements([
+        measurementFacet("BP_SYSTOLIC", "mm[Hg]", 10, []),
+        measurementFacet("ALBUMIN_CREATININE", "mg/g{creat}", 10, []),
+        measurementFacet("EGFR", "mL/min/{1.73_m2}", 10, []),
+        measurementFacet("ALBUMIN_CREATININE", "mg/g", 10, []),
+        measurementFacet("BP_DIASTOLIC", "mm[Hg]", 10, []),
+      ]),
+    );
+
+    expect(charts.map((chart) => [chart.label, chart.unit])).toEqual([
+      ["Albumin Creatinine", "mg/g"],
+      ["Albumin Creatinine", "mg/g creat"],
+      ["Bp Diastolic", "mmHg"],
+      ["Bp Systolic", "mmHg"],
+      ["Egfr", "mL/min/1.73 m2"],
     ]);
   });
 });

@@ -131,8 +131,11 @@ export default function MeasurementRanges({ charts }: Props) {
           <Scale aria-hidden>
             Lower values
             <ScaleSteps>
-              {RANGE_COLORS.map((color) => (
-                <ScaleStep key={color} color={color} />
+              {Array.from({ length: slots }, (_, slot) => (
+                <ScaleStep
+                  key={slot}
+                  color={RANGE_COLORS[rampIndex(slot, slots)]}
+                />
               ))}
             </ScaleSteps>
             Higher values

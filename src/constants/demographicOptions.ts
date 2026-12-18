@@ -1,28 +1,23 @@
-import { Ethnicity, Race, Sex } from "../api/graphql/schema";
-
 // hardcoded options, middleware will supply these in the future
-export const SEX_OPTIONS = {
-  Female: "FEMALE",
-  Male: "MALE",
-  Unknown: "UNKNOWN",
-} as const satisfies Record<string, Sex>;
+// BDC-HM SexEnum / RaceEnum / EthnicityEnum CURIEs
+export const SEX_OPTIONS: Record<string, string> = {
+  Female: "OMOP:8532",
+  Male: "OMOP:8507",
+  Unknown: "OMOP:45877986",
+};
 
-export const RACE_OPTIONS = {
-  "American Indian or Alaska Native": "AMERICAN_INDIAN_OR_ALASKA_NATIVE",
-  Asian: "ASIAN",
-  "Black or African American": "BLACK_OR_AFRICAN_AMERICAN",
-  "Middle Eastern or North African": "MIDDLE_EASTERN_OR_NORTH_AFRICAN",
-  "Native Hawaiian or Other Pacific Islander":
-    "NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER",
-  White: "WHITE",
-  "More than one race": "MORE_THAN_ONE_RACE",
-  Unknown: "UNKNOWN",
-} as const satisfies Record<string, Race>;
+export const RACE_OPTIONS: Record<string, string> = {
+  "American Indian or Alaska Native": "OMOP:8657",
+  Asian: "OMOP:8515",
+  "Black or African American": "OMOP:8516",
+  "Middle Eastern or North African": "OMOP:38003615",
+  "Native Hawaiian or Other Pacific Islander": "OMOP:8557",
+  White: "OMOP:8527",
+  "More than one race": "OMOP:45880900",
+  Unknown: "OMOP:45877986",
+};
 
-export const ETHNICITY_OPTIONS = {
-  "Hispanic or Latino": "HISPANIC_OR_LATINO",
-  "Not Hispanic or Latino": "NOT_HISPANIC_OR_LATINO",
-} as const satisfies Record<string, Ethnicity>;
-
-export const labelsOf = (table: Record<string, string>): string[] =>
-  Object.keys(table);
+export const ETHNICITY_OPTIONS: Record<string, string> = {
+  "Hispanic or Latino": "OMOP:38003563",
+  "Not Hispanic or Latino": "OMOP:38003564",
+};

@@ -22,20 +22,6 @@ export type CountMode = "EXACT" | "OBFUSCATED";
 
 export type SummarizedSlot = "sex" | "race" | "ethnicity" | "age_at_index";
 
-export type Sex = "FEMALE" | "MALE" | "UNKNOWN";
-
-export type Race =
-  | "WHITE"
-  | "BLACK_OR_AFRICAN_AMERICAN"
-  | "ASIAN"
-  | "AMERICAN_INDIAN_OR_ALASKA_NATIVE"
-  | "MIDDLE_EASTERN_OR_NORTH_AFRICAN"
-  | "NATIVE_HAWAIIAN_OR_OTHER_PACIFIC_ISLANDER"
-  | "MORE_THAN_ONE_RACE"
-  | "UNKNOWN";
-
-export type Ethnicity = "HISPANIC_OR_LATINO" | "NOT_HISPANIC_OR_LATINO";
-
 export type SearchSelection = "INCLUDE" | "EXCLUDE";
 
 export type SearchStatus = "PRESENT" | "ABSENT" | "HISTORICAL" | "UNKNOWN";
@@ -160,43 +146,65 @@ export interface SummaryFacets {
 
 // ---------- Input ----------
 
-export interface SearchConditionInput {
-  concept: string;
-  status?: SearchStatus | null;
-  relationship?: SummaryConditionRelationship | null;
-}
-
-export interface SearchEventInput {
-  sourceClass: SearchClass;
-  concept: string;
-}
-
-export type SearchMeasurementInput = {
-  concept: string;
-  value: number;
-  unit: string;
-} & (
-  | { operator: Exclude<SearchNumericOperator, "BETWEEN">; upperValue?: null }
-  | { operator: "BETWEEN"; upperValue: number }
-);
-
-export type SearchAgeInput =
-  | { gteDays: number; ltDays?: number | null }
-  | { gteDays?: number | null; ltDays: number };
-
 export type NonEmpty<T> = [T, ...T[]];
 
-export type SearchFilterInput =
-  | { and: NonEmpty<SearchFilterInput> }
-  | { or: NonEmpty<SearchFilterInput> }
-  | { not: SearchFilterInput }
-  | { condition: SearchConditionInput }
-  | { event: SearchEventInput }
-  | { measurement: SearchMeasurementInput }
-  | { age: SearchAgeInput }
-  | { sex: NonEmpty<Sex> }
-  | { race: NonEmpty<Race> }
-  | { ethnicity: NonEmpty<Ethnicity> };
+export interface ValueRangeInput {
+  gte?: number;
+  gt?: number;
+  lte?: number;
+  lt?: number;
+  unit: string;
+}
+
+export interface AgeRangeInput {
+  gte_days?: number;
+  lt_days?: number;
+}
+
+interface ConceptFields {
+  concept: string; // CURIE
+  include_descendants?: boolean;
+}
+
+export type CriterionInput =
+  | ({
+      criterion_type: "ConditionCriterion";
+      status: NonEmpty<SearchStatus>;
+    } & ConceptFields)
+  | ({
+      criterion_type: "ProcedureCriterion";
+      status: NonEmpty<SearchStatus>;
+    } & ConceptFields)
+  | ({
+      criterion_type: "DrugExposureCriterion";
+      status: NonEmpty<SearchStatus>;
+    } & ConceptFields)
+  | ({
+      criterion_type: "MeasurementObservationCriterion";
+      value?: ValueRangeInput;
+    } & ConceptFields)
+  | { criterion_type: "ParticipantCriterion"; age_at_index: AgeRangeInput }
+  | {
+      criterion_type: "DemographyCriterion";
+      sex?: NonEmpty<string>;
+      race?: NonEmpty<string>;
+      ethnicity?: NonEmpty<string>;
+    };
+
+export type CriteriaNode =
+  | { criterion: CriterionInput }
+  | { group: CriteriaGroup };
+
+/** all = and, any = or (at least two), none = not recorded. */
+export interface CriteriaGroup {
+  all?: NonEmpty<CriteriaNode>;
+  any?: CriteriaNode[];
+  none?: NonEmpty<CriteriaNode>;
+}
+
+export interface CohortExpressionInput {
+  criteria: CriteriaNode;
+}
 
 // ---------- Output ----------
 

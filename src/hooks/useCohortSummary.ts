@@ -11,7 +11,7 @@ import { ValueRefinementValue } from "../components/Refinement/ValueRefinement";
 import { FilterValues } from "../utils/filters";
 import { Criteria } from "../utils/criteria";
 import {
-  cohortFilter,
+  cohortExpression,
   conceptOf,
   hasPendingRefinement,
 } from "../utils/criteriaToSearch";
@@ -24,7 +24,7 @@ export const useCohortSummary = (
   const endpoint = getQueryEndpoint("auth");
   const fetch = useFetch();
 
-  const filter = cohortFilter(criteria, filters, refinements);
+  const filter = cohortExpression(criteria, filters, refinements);
 
   // Selected-concept snapshot: summarize only what the user included (max 20).
   const focus = [...new Set(criteria.include.map(conceptOf))]

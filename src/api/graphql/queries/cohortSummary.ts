@@ -1,26 +1,26 @@
 import {
+  CohortExpressionInput,
   ConditionSummary,
   DemographySummary,
   MeasurementObservationSummary,
   ProcedureSummary,
-  SearchFilterInput,
   StudySummary,
   SummaryResponse,
 } from "../schema";
 
+const COUNTS = "count_mode count_status participant_count";
+
 const TOTALS = `
-  release participant_count count_mode count_status min_count suppressed_study_count
+  release min_count suppressed_study_count ${COUNTS}
   studies { research_study }
 `;
 
 const DEMOGRAPHICS = `
   demographics {
     summarized_slot
-    values { id sex race ethnicity count_mode count_status participant_count }
+    values { id sex race ethnicity ${COUNTS} }
   }
 `;
-
-const COUNTS = "count_mode count_status participant_count";
 
 // Conditions and procedures come back ranked, one row per concept with its own
 // counts; measurements as groups of value bins
@@ -35,33 +35,29 @@ const FACETS = `
 
 /** Refinement: totals and demographics only. */
 export const COHORT_SUMMARY_QUERY = `
-  query CohortSummary($filter: SearchFilterInput, $focus: [ID!]) {
+  query CohortSummary($filter: CohortExpressionInput, $focus: [ID!]) {
     search(filter: $filter, focus: $focus) { ${TOTALS} summary { ${DEMOGRAPHICS} } }
   }
 `;
 
 /** Visualization: the condition, procedure and measurement facets, with labels. */
 export const COHORT_VISUALIZATION_QUERY = `
-  query CohortVisualization($filter: SearchFilterInput, $focus: [ID!]) {
+  query CohortVisualization($filter: CohortExpressionInput, $focus: [ID!]) {
     search(filter: $filter, focus: $focus) { ${COUNTS} terms summary { ${FACETS} } }
   }
 `;
 
 // for retrieving landing counts
 export const AVAILABLE_PARTICIPANTS_QUERY = `
-  query AvailableParticipants($filter: SearchFilterInput) {
-    search(filter: $filter) {
-      count_mode
-      count_status
-      participant_count
-    }
+  query AvailableParticipants {
+    search { count_mode count_status participant_count }
   }
 `;
 
 // ---------- Input ----------
 
 export interface CohortSummaryVariables {
-  filter?: SearchFilterInput | null;
+  filter?: CohortExpressionInput | null;
   focus?: string[] | null;
 }
 

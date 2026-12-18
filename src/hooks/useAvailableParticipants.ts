@@ -21,12 +21,12 @@ export const useAvailableParticipants = () => {
     queryFn: async ({ signal }) => {
       const data = await graphqlRequest<
         AvailableParticipantsData,
-        { filter: null }
+        Record<string, never>
       >({
         fetch,
         endpoint,
         query: AVAILABLE_PARTICIPANTS_QUERY,
-        variables: { filter: null },
+        variables: {},
         signal,
       });
       const search = data?.search;

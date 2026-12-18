@@ -9,7 +9,10 @@ import { getQueryEndpoint } from "../api/queryEndpoint";
 import { type ValueRefinementValue } from "../components/Refinement/ValueRefinement";
 import { useFetch } from "../contexts/FetchContext";
 import { type Criteria } from "../utils/criteria";
-import { cohortFilter, hasPendingRefinement } from "../utils/criteriaToSearch";
+import {
+  cohortExpression,
+  hasPendingRefinement,
+} from "../utils/criteriaToSearch";
 import { type FilterValues } from "../utils/filters";
 
 /** Charts requested from search; the middleware returns a facet for each. */
@@ -32,7 +35,7 @@ export const useVisualizationSummary = (
   const endpoint = getQueryEndpoint("auth");
   const fetch = useFetch();
 
-  const filter = cohortFilter(criteria, filters, refinements);
+  const filter = cohortExpression(criteria, filters, refinements);
   const onHold = hasPendingRefinement(criteria, refinements);
 
   const result = useQuery({

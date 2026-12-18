@@ -6,6 +6,7 @@ import {
 } from "../components/Refinement/ValueRefinement";
 import type { Criteria } from "./criteria";
 import {
+  cohortFilter,
   conceptOf,
   criterionNode,
   group,
@@ -539,5 +540,42 @@ describe("hasPendingRefinement", () => {
         [key(bmi)]: refined({ op: "gte" }),
       }),
     ).toBe(false);
+  });
+});
+
+describe("cohortFilter", () => {
+  it("is null without concept criteria, even with demographic filters", () => {
+    expect(
+      cohortFilter(
+        criteriaOf(),
+        { sex: { mode: "include", values: ["Female"] } },
+        {},
+      ),
+    ).toBeNull();
+  });
+
+  it("is the concept filter alone when no demographic filter is set", () => {
+    expect(cohortFilter(criteriaOf({ include: [diabetes] }), {}, {})).toEqual(
+      included("MONDO:0005148"),
+    );
+  });
+
+  it("ands demographic filters onto the concept filter", () => {
+    expect(
+      cohortFilter(
+        criteriaOf({ include: [diabetes], exclude: [asthma] }),
+        {
+          sex: { mode: "include", values: ["Female"] },
+          age: { op: "gte", min: 65, max: null },
+        },
+        {},
+      ),
+    ).toEqual({
+      and: [
+        { and: [included("MONDO:0005148"), excluded("MONDO:0004979")] },
+        { age: { gteDays: 65 * 365 } },
+        { sex: ["FEMALE"] },
+      ],
+    });
   });
 });

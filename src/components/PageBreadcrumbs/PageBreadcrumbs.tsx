@@ -7,6 +7,7 @@ const STEPS = [
   { key: "home", label: "Cohort Builder", to: "." },
   { key: "build", label: "Build a Cohort", to: "build" },
   { key: "refine", label: "Refine Cohort", to: "refine" },
+  { key: "visualize", label: "Visualize Cohort", to: "visualize" },
 ] as const;
 
 export type CohortStep = Exclude<(typeof STEPS)[number]["key"], "home">;

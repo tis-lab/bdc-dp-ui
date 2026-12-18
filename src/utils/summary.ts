@@ -75,12 +75,18 @@ export const formatCount = (count: number, approximate: boolean): string =>
 export const percentOf = (count: number, total: number | null): number =>
   total && total > 0 ? Math.round((count / total) * 100) : 0;
 
+// "51%"; "<1%" when a nonzero count rounds to 0.
+export const formatPercent = (count: number, total: number | null): string => {
+  const percent = percentOf(count, total);
+  return percent === 0 && count > 0 && total ? "<1%" : `${percent}%`;
+};
+
 // returns true when count_mode is "OBFUSCATED"
 export const isApproximate = (mode: CountMode | null): boolean =>
   mode === "OBFUSCATED";
 
 // returns the node's participant_count when its status is "REPORTED"
-const reportedCount = (node: {
+export const reportedCount = (node: {
   count_status: CountStatus | null;
   participant_count: number | null;
 }): number | null =>
@@ -114,14 +120,12 @@ const breakdown = (
   );
   if (!group?.values?.length) return [];
 
-  const rows = group.values.map(
-    (v): CategoryCount => ({
-      label: valueLabel(v),
-      count: reportedCount(v),
-      status: v.count_status,
-      approximate: isApproximate(v.count_mode),
-    }),
-  );
+  const rows = group.values.map((v): CategoryCount => ({
+    label: valueLabel(v),
+    count: reportedCount(v),
+    status: v.count_status,
+    approximate: isApproximate(v.count_mode),
+  }));
 
   const reported = rows
     .filter((r) => r.count !== null)

@@ -20,18 +20,16 @@ const DEMOGRAPHICS = `
   }
 `;
 
+const COUNTS = "count_mode count_status participant_count";
+
+// Conditions and procedures come back ranked, one row per concept with its own
+// counts; measurements as groups of value bins
 const FACETS = `
-  conditions {
-    id condition_concept
-    values { id condition_status relationship_to_participant count_mode count_status participant_count }
-  }
-  procedures {
-    id procedure_concept
-    values { id procedure_status count_mode count_status participant_count }
-  }
+  conditions { id condition_concept condition_status ${COUNTS} }
+  procedures { id procedure_concept procedure_status ${COUNTS} }
   measurements {
-    id observation_type count_mode count_status participant_count
-    values { id count_mode count_status participant_count bin_low bin_high bin_unit range_low range_high }
+    id observation_type bin_unit ${COUNTS}
+    values { id bin_low bin_high bin_unit ${COUNTS} }
   }
 `;
 
@@ -42,10 +40,10 @@ export const COHORT_SUMMARY_QUERY = `
   }
 `;
 
-/** Visualization: adds the condition, procedure and measurement facets. */
+/** Visualization: the condition, procedure and measurement facets, with labels. */
 export const COHORT_VISUALIZATION_QUERY = `
-  query CohortFacets($filter: SearchFilterInput, $focus: [ID!]) {
-    search(filter: $filter, focus: $focus) { ${TOTALS} summary { ${DEMOGRAPHICS} ${FACETS} } }
+  query CohortVisualization($filter: SearchFilterInput, $focus: [ID!]) {
+    search(filter: $filter, focus: $focus) { ${COUNTS} terms summary { ${FACETS} } }
   }
 `;
 
@@ -80,38 +78,27 @@ export type DemographyGroup = Pick<DemographySummary, "summarized_slot"> & {
   values: DemographyValue[] | null;
 };
 
-export type ConditionValue = Pick<
+export type ConditionFacet = Pick<
   ConditionSummary,
-  Counts | "condition_status" | "relationship_to_participant"
+  Counts | "condition_concept" | "condition_status"
 >;
-export type ConditionGroup = Pick<
-  ConditionSummary,
-  "id" | "condition_concept"
-> & {
-  values: ConditionValue[] | null;
-};
 
-export type ProcedureValue = Pick<
+export type ProcedureFacet = Pick<
   ProcedureSummary,
-  Counts | "procedure_status"
+  Counts | "procedure_concept" | "procedure_status"
 >;
-export type ProcedureGroup = Pick<
-  ProcedureSummary,
-  "id" | "procedure_concept"
-> & {
-  values: ProcedureValue[] | null;
-};
 
-export type MeasurementValue = Pick<
+export type MeasurementBin = Pick<
   MeasurementObservationSummary,
-  Counts | "bin_low" | "bin_high" | "bin_unit" | "range_low" | "range_high"
+  Counts | "bin_low" | "bin_high" | "bin_unit"
 >;
-/** Keeps its own counts: the denominator for quartiles. */
-export type MeasurementGroup = Pick<
+
+/** Its own participant_count is the denominator for its bins. */
+export type MeasurementFacet = Pick<
   MeasurementObservationSummary,
-  Counts | "observation_type"
+  Counts | "observation_type" | "bin_unit"
 > & {
-  values: MeasurementValue[] | null;
+  values: MeasurementBin[] | null;
 };
 
 export interface CohortSummaryResult extends Pick<
@@ -142,14 +129,17 @@ export interface AvailableParticipantsData {
   > | null;
 }
 
-export interface CohortFacetsResult extends CohortSummaryResult {
-  summary: CohortSummaryResult["summary"] & {
-    conditions: ConditionGroup[] | null;
-    procedures: ProcedureGroup[] | null;
-    measurements: MeasurementGroup[] | null;
+export interface CohortVisualizationResult extends Pick<
+  SummaryResponse,
+  "participant_count" | "count_mode" | "count_status" | "terms"
+> {
+  summary: {
+    conditions: ConditionFacet[] | null;
+    procedures: ProcedureFacet[] | null;
+    measurements: MeasurementFacet[] | null;
   };
 }
 
-export interface CohortFacetsData {
-  search: CohortFacetsResult | null;
+export interface CohortVisualizationData {
+  search: CohortVisualizationResult | null;
 }

@@ -15,20 +15,27 @@ import {
   conceptOf,
   hasPendingRefinement,
 } from "../utils/criteriaToSearch";
+import { sortByCodePoint } from "../utils/sort";
+import { useAuth } from "../contexts/AuthContext";
+/**
+ * For migrating to other environment, remove the above line and add this line:
+ * import { useAuth } from "@nhlbi/bdcp-frontend";
+ */
 
 export const useCohortSummary = (
   criteria: Criteria,
   filters: FilterValues = {},
   refinements: Record<string, ValueRefinementValue> = {},
 ) => {
-  const endpoint = getQueryEndpoint("auth");
+  const { isAuthenticated } = useAuth();
+  const endpoint = getQueryEndpoint(isAuthenticated ? "auth" : "open");
   const fetch = useFetch();
 
   const filter = cohortFilter(criteria, filters, refinements);
 
   // Selected-concept snapshot: summarize only what the user included (max 20).
   const focus = [...new Set(criteria.include.map(conceptOf))]
-    .sort()
+    .sort(sortByCodePoint)
     .slice(0, 20);
 
   const onHold = hasPendingRefinement(criteria, refinements);

@@ -27,6 +27,6 @@ export const ucumToLabel = (unit: string): string =>
 /** "RNAProduct" -> "RNA Product". */
 export const splitCamelCase = (id: string): string =>
   id
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2") // camelCase boundary
-    .replace(/([A-Z])(?=[A-Z][a-z])/g, "$1 ") // acronym boundary: XMLParser → XML Parser
+    .replaceAll(/([a-z0-9])([A-Z])/g, "$1 $2") // camelCase boundary
+    .replaceAll(/([A-Z])(?=[A-Z][a-z])/g, "$1 ") // acronym boundary: XMLParser → XML Parser
     .trim();

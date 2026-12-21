@@ -26,6 +26,7 @@ export interface Props {
   showRefinement?: boolean;
   refinements?: Record<string, ValueRefinementValue>;
   onRefinementChange?: (item: SearchItem, next: ValueRefinementValue) => void;
+  allowAnyMatch?: boolean;
 }
 
 // ----------------------------------------------------------------------
@@ -38,6 +39,7 @@ export default function CohortCriteria({
   showRefinement = false,
   refinements,
   onRefinementChange,
+  allowAnyMatch = true,
 }: Props) {
   const titleId = useId();
   const total = criteria.include.length + criteria.exclude.length;
@@ -93,7 +95,9 @@ export default function CohortCriteria({
                   aria-label="Inclusion logic"
                 >
                   <MatchToggle value="all">All</MatchToggle>
-                  <MatchToggle value="any">Any</MatchToggle>
+                  <MatchToggle value="any" disabled={!allowAnyMatch}>
+                    Any
+                  </MatchToggle>
                 </ToggleButtonGroup>
                 <Typography variant="body2">of these criteria.</Typography>
               </MatchRow>

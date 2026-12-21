@@ -2,6 +2,7 @@ import { Box, Container, styled } from "@mui/material";
 import { Panel } from "../Panel/Panel.styles";
 
 export const PageContainer = styled(Container)(({ theme }) => ({
+  alignSelf: "center",
   paddingTop: theme.spacing(9),
   paddingBottom: theme.spacing(9),
 }));

@@ -26,6 +26,10 @@ interface Props {
   /** Results already in a list show it, and clicking that button again takes them out. */
   criteria?: Criteria;
   onRemove?: (kind: CriteriaKind) => (item: SearchItem) => void;
+  /** false hides nothing but disables "+ Exclude". Default true. */
+  canExclude?: boolean;
+  /** Disables "+ Include" once this many are included. Undefined = no limit. */
+  maxInclude?: number;
 }
 
 export default function ConceptSearch({
@@ -33,8 +37,14 @@ export default function ConceptSearch({
   onExclude,
   criteria,
   onRemove,
+  canExclude = true,
+  maxInclude,
 }: Props) {
   const onAdd = { include: onInclude, exclude: onExclude };
+
+  const includeFull =
+    maxInclude !== undefined && (criteria?.include.length ?? 0) >= maxInclude;
+
   const resultActions = (item: SearchItem): ConceptAction[] =>
     CRITERIA_LABELS.flatMap<ConceptAction>(({ kind, add, added }) => {
       const onClick = onAdd[kind];
@@ -45,7 +55,17 @@ export default function ConceptSearch({
       );
       return selected
         ? [{ label: added, onClick: onRemove?.(kind) ?? onClick, selected }]
-        : [{ label: add, onClick }];
+        : [
+            {
+              label: add,
+              onClick,
+              disabled: kind === "exclude" ? !canExclude : includeFull,
+              disabledReason:
+                kind === "exclude"
+                  ? "Log in to exclude concepts"
+                  : `Log in to include more than ${maxInclude} concepts`,
+            },
+          ];
     });
 
   const listRef = useRef<HTMLDivElement>(null);

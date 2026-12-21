@@ -37,6 +37,9 @@ export interface ConceptAction {
   /** Shown filled, as a pressed toggle. */
   selected?: boolean;
   icon?: ReactNode;
+  disabled?: boolean;
+  /** Tooltip explaining why it's disabled. */
+  disabledReason?: string;
 }
 
 export interface Props {
@@ -167,15 +170,23 @@ export default function ConceptCard({
                   </IconButton>
                 </Tooltip>
               ) : (
-                <Button
+                <Tooltip
                   key={a.label}
-                  variant={a.selected ? "contained" : "outlined"}
-                  size="small"
-                  aria-pressed={a.selected}
-                  onClick={() => a.onClick(concept)}
+                  title={a.disabled ? (a.disabledReason ?? "") : ""}
                 >
-                  {a.label}
-                </Button>
+                  {/* span: MUI tooltips don't fire on disabled buttons */}
+                  <span>
+                    <Button
+                      variant={a.selected ? "contained" : "outlined"}
+                      size="small"
+                      aria-pressed={a.selected}
+                      disabled={a.disabled}
+                      onClick={() => a.onClick(concept)}
+                    >
+                      {a.label}
+                    </Button>
+                  </span>
+                </Tooltip>
               ),
             )}
           </Stack>

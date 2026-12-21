@@ -1,122 +1,95 @@
 import {
   createContext,
-  createElement,
-  useCallback,
   useContext,
   useMemo,
   useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
 } from "react";
-import PropTypes from "prop-types";
 
-const AuthContext = createContext(null);
+/**
+ * Standalone-app only mock. Not exported from src/index.ts.
+ */
 
-const hasAuthenticatedFlag = (session) =>
+export interface SessionPolicy {
+  generation?: string;
+  authenticatedAt?: number | string;
+  lastActivityAt?: number | string;
+  serverNow?: number | string;
+}
+
+export interface AuthSession {
+  authenticated: boolean | string;
+  username?: string;
+  sessionPolicy?: SessionPolicy;
+  [key: string]: unknown;
+}
+
+export interface AuthContextValue {
+  isAuthenticated: boolean;
+  authSession: AuthSession;
+  setAuthSession: (nextSession: AuthSession | null | undefined) => void;
+  isLoading: boolean;
+  setIsLoading: Dispatch<SetStateAction<boolean>>;
+}
+
+const UNAUTHENTICATED: AuthSession = { authenticated: false };
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+const hasAuthenticatedFlag = (
+  session: AuthSession | null | undefined,
+): boolean =>
   session?.authenticated === true ||
   (typeof session?.authenticated === "string" &&
     session.authenticated.trim().toLowerCase() === "true");
 
-const isAuthenticatedSession = (session) => {
-  if (!session || typeof session !== "object") {
-    return false;
-  }
-  if (!hasAuthenticatedFlag(session)) {
-    return false;
-  }
+export const isAuthenticatedSession = (
+  session: AuthSession | null | undefined,
+): session is AuthSession => {
+  if (!session || typeof session !== "object") return false;
+  if (!hasAuthenticatedFlag(session)) return false;
   const username =
     typeof session.username === "string" ? session.username.trim() : "";
   return username.length > 0 && username.toLowerCase() !== "anonymoususer";
 };
 
-const policyActivityTime = (session) => {
-  const value = Number(session?.sessionPolicy?.lastActivityAt);
-  return Number.isFinite(value) ? value : -Infinity;
-};
+const normalize = (session: AuthSession | null | undefined): AuthSession =>
+  isAuthenticatedSession(session) ? session : UNAUTHENTICATED;
 
-const policyLoginTime = (session) => {
-  const value = Number(session?.sessionPolicy?.authenticatedAt);
-  return Number.isFinite(value) ? value : -Infinity;
-};
+interface AuthProviderProps {
+  children: ReactNode;
+  initialSession?: AuthSession | null;
+}
 
-const policyServerTime = (session) => {
-  const value = Number(session?.sessionPolicy?.serverNow);
-  return Number.isFinite(value) ? value : -Infinity;
-};
-
-const isOlderSession = (nextSession, currentSession, timeOf) => {
-  const nextTime = timeOf(nextSession);
-  const currentTime = timeOf(currentSession);
-  return (
-    nextTime < currentTime ||
-    (nextTime === currentTime &&
-      policyServerTime(nextSession) < policyServerTime(currentSession))
-  );
-};
-
-const resolveAuthSession = (currentSession, nextSession) => {
-  const currentGeneration = currentSession?.sessionPolicy?.generation;
-  const sameGeneration =
-    currentGeneration &&
-    currentGeneration === nextSession?.sessionPolicy?.generation;
-  const sessionToApply =
-    sameGeneration && hasAuthenticatedFlag(nextSession)
-      ? { ...currentSession, ...nextSession }
-      : nextSession;
-  if (!isAuthenticatedSession(sessionToApply)) {
-    return { authenticated: false };
-  }
-  const nextGeneration = sessionToApply?.sessionPolicy?.generation;
-  if (currentGeneration && !nextGeneration) {
-    return {
-      ...currentSession,
-      ...sessionToApply,
-      sessionPolicy: currentSession.sessionPolicy,
-    };
-  }
-  if (currentGeneration && nextGeneration) {
-    const timeOf =
-      currentGeneration === nextGeneration
-        ? policyActivityTime
-        : policyLoginTime;
-    if (isOlderSession(sessionToApply, currentSession, timeOf)) {
-      return currentSession;
-    }
-  }
-  return sessionToApply;
-};
-
-export function AuthProvider({ children, initialSession = null }) {
-  const [authSessionState, setAuthSessionState] = useState(
-    isAuthenticatedSession(initialSession)
-      ? initialSession
-      : { authenticated: false },
+export function AuthProvider({
+  children,
+  initialSession = null,
+}: AuthProviderProps) {
+  const [authSession, setAuthSessionState] = useState<AuthSession>(() =>
+    normalize(initialSession),
   );
   const [isLoading, setIsLoading] = useState(true);
-  const authSession = authSessionState;
-  const setAuthSession = useCallback((nextSession) => {
-    setAuthSessionState((currentSession) =>
-      resolveAuthSession(currentSession, nextSession),
-    );
-  }, []);
+
   const isAuthenticated = isAuthenticatedSession(authSession);
-  const value = useMemo(
+
+  const value = useMemo<AuthContextValue>(
     () => ({
       isAuthenticated,
       authSession,
-      setAuthSession,
+      setAuthSession: (next) => setAuthSessionState(normalize(next)),
       isLoading,
       setIsLoading,
     }),
-    [isAuthenticated, authSession, setAuthSession, isLoading, setIsLoading],
+    [isAuthenticated, authSession, isLoading],
   );
 
-  return createElement(AuthContext.Provider, { value }, children);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-AuthProvider.propTypes = {
-  children: PropTypes.node.isRequired,
-  initialSession: PropTypes.object,
-};
-
-export function useAuth() {
-  return useContext(AuthContext);
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+  return ctx;
 }

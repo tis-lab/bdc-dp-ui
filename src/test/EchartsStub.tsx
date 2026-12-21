@@ -24,7 +24,7 @@ type Option = {
 const toList = <T,>(value: T | T[] | undefined): T[] =>
   ([] as T[]).concat(value ?? []);
 
-const plain = (text: string) => text.replace(/\{\w+\|([^}]*)\}/g, "$1");
+const plain = (text: string) => text.replaceAll(/\{\w+\|([^}]*)\}/g, "$1");
 
 export default function EChartsStub({ option }: { option: Option }) {
   // Horizontal bars put the categories on the y axis, vertical bars on the x axis

@@ -15,6 +15,7 @@ import {
   conceptOf,
   hasPendingRefinement,
 } from "../utils/criteriaToSearch";
+import { sortByCodePoint } from "../utils/sort";
 import { useAuth } from "../contexts/AuthContext";
 /**
  * For migrating to other environment, remove the above line and add this line:
@@ -34,7 +35,7 @@ export const useCohortSummary = (
 
   // Selected-concept snapshot: summarize only what the user included (max 20).
   const focus = [...new Set(criteria.include.map(conceptOf))]
-    .sort()
+    .sort(sortByCodePoint)
     .slice(0, 20);
 
   const onHold = hasPendingRefinement(criteria, refinements);

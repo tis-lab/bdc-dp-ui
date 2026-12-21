@@ -20,10 +20,16 @@ import { useNavigate } from "react-router";
 import CohortBreadcrumbs from "../components/PageBreadcrumbs";
 import CohortCriteria from "../components/CohortCriteria";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useAuth } from "../contexts/AuthContext";
+/**
+ * For migrating to other environment, remove the above line and add this line:
+ * import { useAuth } from "@nhlbi/bdcp-frontend";
+ */
 
 export default function Refinement() {
   const titleId = useId();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const {
     criteria,
@@ -67,6 +73,7 @@ export default function Refinement() {
             showRefinement
             refinements={refinements}
             onRefinementChange={setRefinement}
+            allowAnyMatch={isAuthenticated}
           />
           <AdditionalFilters value={filters} onChange={setFilters} />
         </PageColumn>

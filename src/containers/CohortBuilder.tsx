@@ -1,5 +1,5 @@
 import { useCallback, useId, useState } from "react";
-import { Button, Divider, Tab, Tabs } from "@mui/material";
+import { Alert, Button, Divider, Tab, Tabs, Tooltip } from "@mui/material";
 import ConceptSearch from "../components/ConceptSearch";
 import CohortSnapshot from "../components/CohortSnapshot";
 import Demographics from "../components/Demographics";
@@ -20,11 +20,20 @@ import { useNavigate } from "react-router";
 import CohortCriteria from "../components/CohortCriteria";
 import { useCriteria } from "../contexts/CriteriaContext";
 import CohortBreadcrumbs from "../components/PageBreadcrumbs";
+import { useAuth } from "../contexts/AuthContext";
+/**
+ * For migrating to other environment, remove the above line and add this line:
+ * import { useAuth } from "@nhlbi/bdcp-frontend";
+ */
+
+const ANON_MAX_INCLUDE = 2;
 
 export default function CohortBuilder() {
   const titleId = useId();
   const tabId = useId();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
   const [tab, setTab] = useState("concept");
   const { criteria, hasCriteria, include, exclude, remove, setMatch } =
     useCriteria();
@@ -56,16 +65,25 @@ export default function CohortBuilder() {
       <TabPanel tabId={tabId} value="concept" current={tab}>
         <PageLayout>
           <PageColumn>
+            {!isAuthenticated && (
+              <Alert severity="info">
+                You're browsing as a guest. Log in to unlock all cohort-building
+                features and refine your cohort.
+              </Alert>
+            )}
             <ConceptSearch
               onInclude={include}
               onExclude={exclude}
               criteria={criteria}
               onRemove={remove}
+              canExclude={isAuthenticated}
+              maxInclude={isAuthenticated ? undefined : ANON_MAX_INCLUDE}
             />
             <CohortCriteria
               criteria={criteria}
               onRemove={remove}
               onMatchChange={setMatch}
+              allowAnyMatch={isAuthenticated}
             />
           </PageColumn>
 
@@ -87,14 +105,21 @@ export default function CohortBuilder() {
               />
             </PageOverview>
             {hasCriteria && (
-              <Button
-                variant="contained"
-                fullWidth
-                endIcon={<ArrowForward />}
-                onClick={handleRefine}
+              <Tooltip
+                title={isAuthenticated ? "" : "Log in to refine your cohort"}
               >
-                Review & Refine Cohort
-              </Button>
+                <span>
+                  <Button
+                    variant="contained"
+                    fullWidth
+                    endIcon={<ArrowForward />}
+                    onClick={handleRefine}
+                    disabled={!isAuthenticated}
+                  >
+                    Review & Refine Cohort
+                  </Button>
+                </span>
+              </Tooltip>
             )}
           </PageSide>
         </PageLayout>

@@ -15,13 +15,19 @@ import {
   conceptOf,
   hasPendingRefinement,
 } from "../utils/criteriaToSearch";
+import { useAuth } from "../contexts/AuthContext";
+/**
+ * For migrating to other environment, remove the above line and add this line:
+ * import { useAuth } from "@nhlbi/bdcp-frontend";
+ */
 
 export const useCohortSummary = (
   criteria: Criteria,
   filters: FilterValues = {},
   refinements: Record<string, ValueRefinementValue> = {},
 ) => {
-  const endpoint = getQueryEndpoint("auth");
+  const { isAuthenticated } = useAuth();
+  const endpoint = getQueryEndpoint(isAuthenticated ? "auth" : "open");
   const fetch = useFetch();
 
   const filter = cohortFilter(criteria, filters, refinements);
